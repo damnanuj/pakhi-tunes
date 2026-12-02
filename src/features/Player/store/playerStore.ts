@@ -3,6 +3,7 @@ import type { ArtistSong } from "src/types/artistSongs.types";
 import type { ActiveTrack, QueueSource, RepeatMode } from "../types";
 import {
   collapsedQueueState,
+  dedupeSongsById,
   findSongIndex,
   hasQueue,
   isSongInQueue,
@@ -287,11 +288,12 @@ export const usePlayerStore = create<PlayerState & PlayerActions>((set, get) => 
       queue: songs,
       queueIndex: index,
     }),
-  syncQueueSongs: (songs) => {
+  syncQueueSongs: (incoming) => {
     const state = get();
     if (state.shuffleEnabled || !state.activeTrack || !state.queueSource) {
       return;
     }
+    const songs = dedupeSongsById(incoming);
     const newIndex = findSongIndex(songs, state.activeTrack.id);
     if (newIndex < 0) return;
     set({

@@ -346,11 +346,17 @@ function UpNextSheet({ open, onOpenChange }: UpNextSheetProps) {
             </View>
             <QueueModeButton
               onPress={toggleShuffle}
-              accessibilityLabel="Shuffle upcoming songs"
+              accessibilityLabel={
+                shuffleEnabled ? "Turn shuffle off" : "Shuffle upcoming songs"
+              }
             >
               <Shuffle
                 size={moderateScale(20)}
-                color={themeColors.dark.onSurface}
+                color={
+                  shuffleEnabled
+                    ? themeColors.dark.accent
+                    : themeColors.dark.onSurface
+                }
               />
             </QueueModeButton>
             <QueueModeButton

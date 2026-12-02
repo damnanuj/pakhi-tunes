@@ -25,7 +25,10 @@ import {
   getNextRepeatMode,
   hasNext,
   hasQueue,
+  dedupeSongsById,
+  restoreUpcomingOrder,
   shuffleQueueKeepingCurrent,
+  shuffleUpcoming,
 } from "../utils/queueHelpers";
 import { activeTrackToHistoryPayload } from "src/features/history/types/history.types";
 import { recordPlayToHistory } from "src/features/history/hooks/useRecordHistory";
@@ -396,13 +399,18 @@ export function PlayerProvider({ children }: { children: ReactNode }) {
         return;
       }
 
+      // Duplicate ids in a source list make the same song play repeatedly and
+      // confuse index lookups (findSongIndex returns the first match).
+      const uniqueSongs = dedupeSongsById(songs);
+      const tappedIndex = Math.max(0, findSongIndex(uniqueSongs, tappedSong.id));
+
       const { shuffleEnabled } = usePlayerStore.getState();
-      usePlayerStore.getState().setOriginalQueue(songs);
+      usePlayerStore.getState().setOriginalQueue(uniqueSongs);
 
       const orderedQueue = shuffleEnabled
-        ? shuffleQueueKeepingCurrent(songs, startIndex)
-        : songs;
-      const queueIndex = shuffleEnabled ? 0 : startIndex;
+        ? shuffleQueueKeepingCurrent(uniqueSongs, tappedIndex)
+        : uniqueSongs;
+      const queueIndex = shuffleEnabled ? 0 : tappedIndex;
 
       usePlayerStore.getState().setQueue(orderedQueue, queueIndex, source);
       await loadAndPlayTrack(orderedQueue[queueIndex]);
@@ -630,11 +638,28 @@ export function PlayerProvider({ children }: { children: ReactNode }) {
     if (!hasQueue(state) || !state.activeTrack) return;
 
     const currentIndex = findSongIndex(state.queue, state.activeTrack.id);
-    const shuffled = shuffleQueueKeepingCurrent(
-      state.queue,
-      currentIndex >= 0 ? currentIndex : 0
-    );
-    usePlayerStore.getState().updateQueueOrder(shuffled, 0);
+    if (currentIndex < 0) return;
+
+    if (state.shuffleEnabled) {
+      // Turn off: restore the original upcoming order after the current song.
+      const restored = restoreUpcomingOrder(
+        state.queue,
+        currentIndex,
+        state.originalQueue.length > 0 ? state.originalQueue : state.queue
+      );
+      usePlayerStore.getState().setShuffleEnabled(false);
+      usePlayerStore.getState().setOriginalQueue(restored);
+      usePlayerStore.getState().updateQueueOrder(restored, currentIndex);
+      return;
+    }
+
+    // Turn on: remember the current (unshuffled) order, then shuffle only the
+    // songs after the current one. History stays put so nothing replays.
+    usePlayerStore.getState().setOriginalQueue([...state.queue]);
+    usePlayerStore.getState().setShuffleEnabled(true);
+    usePlayerStore
+      .getState()
+      .updateQueueOrder(shuffleUpcoming(state.queue, currentIndex), currentIndex);
   }, []);
 
   const cycleRepeatMode = useCallback(() => {

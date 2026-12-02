@@ -125,6 +125,54 @@ export function shuffleArray<T>(items: T[]): T[] {
   return copy;
 }
 
+/** Drop later duplicates (same song id) while preserving first-seen order. */
+export function dedupeSongsById(songs: ArtistSong[]): ArtistSong[] {
+  const seen = new Set<string>();
+  const out: ArtistSong[] = [];
+  for (const song of songs) {
+    if (!song?.id || seen.has(song.id)) continue;
+    seen.add(song.id);
+    out.push(song);
+  }
+  return out;
+}
+
+/**
+ * Shuffle only the songs after `currentIndex`. History (already played) and the
+ * current song keep their positions, so played songs never come back up next.
+ */
+export function shuffleUpcoming(
+  songs: ArtistSong[],
+  currentIndex: number
+): ArtistSong[] {
+  if (currentIndex < 0 || currentIndex >= songs.length) return [...songs];
+  return [
+    ...songs.slice(0, currentIndex + 1),
+    ...shuffleArray(songs.slice(currentIndex + 1)),
+  ];
+}
+
+/**
+ * Undo shuffle: history + current stay as they are, upcoming goes back to the
+ * original order (minus anything already played). Songs added while shuffled
+ * that aren't in the original list keep their spot right after the current one.
+ */
+export function restoreUpcomingOrder(
+  queue: ArtistSong[],
+  currentIndex: number,
+  originalQueue: ArtistSong[]
+): ArtistSong[] {
+  if (currentIndex < 0 || currentIndex >= queue.length) return [...queue];
+  const head = queue.slice(0, currentIndex + 1);
+  const upcoming = queue.slice(currentIndex + 1);
+  const upcomingIds = new Set(upcoming.map((s) => s.id));
+  const originalIds = new Set(originalQueue.map((s) => s.id));
+
+  const addedWhileShuffled = upcoming.filter((s) => !originalIds.has(s.id));
+  const restored = originalQueue.filter((s) => upcomingIds.has(s.id));
+  return dedupeSongsById([...head, ...addedWhileShuffled, ...restored]);
+}
+
 /** Shuffle all songs except the one at `keepIndex`, which stays at position 0. */
 export function shuffleQueueKeepingCurrent(
   songs: ArtistSong[],

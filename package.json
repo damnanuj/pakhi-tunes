@@ -2,10 +2,9 @@
   "name": "pakhi-tunes",
   "main": "./index.js",
   "version": "1.4.1",
-  "pyarnrivate": true,
+  "private": true,
   "scripts": {
-    "upgrade:tamagui": "yarn up '*tamagui*'@latest '@tamagui/*'@latest",
-    "upgrade:tamagui:canary": "yarn up '*tamagui*'@canary '@tamagui/*'@canary",
+    "upgrade:tamagui": "npx npm-check-updates -u \"/tamagui/\" --target latest && npm install",
     "check:tamagui": "tamagui check",
     "start": "expo start -c",
     "update:preview": "eas update --channel preview --platform android --auto",
