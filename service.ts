@@ -3,6 +3,10 @@ import TrackPlayer, { Event, State } from "react-native-track-player";
 import { getGuestDeviceId } from "./src/features/guest/store/guestStore";
 import { getPlaybackRemoteHandlers } from "./src/features/Player/playbackRemoteBridge";
 import {
+  onPlaybackProgress as onListeningPlaybackProgress,
+  onPlaybackState as onListeningPlaybackState,
+} from "./src/features/listening/services/listeningTracker";
+import {
   configurePresenceHeartbeat,
   endPresenceIfBackgroundAndNotPlaying,
   setPlaybackServicePresenceHeartbeat,
@@ -52,7 +56,14 @@ export const PlaybackService = async function () {
     getPlaybackRemoteHandlers()?.seek(Math.round(event.position * 1000));
   });
 
+  // The playback service keeps receiving native events while the app is in the
+  // background, so listening time is fed from here (single source, no double
+  // counting with the in-app PlayerEventBridge).
   TrackPlayer.addEventListener(Event.PlaybackState, (event) => {
+    onListeningPlaybackState(event.state);
     syncPlaybackServicePresence(event.state);
+  });
+  TrackPlayer.addEventListener(Event.PlaybackProgressUpdated, (event) => {
+    onListeningPlaybackProgress(event.position, event.duration);
   });
 };
