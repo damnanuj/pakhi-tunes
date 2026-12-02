@@ -1,3 +1,4 @@
+import { useEffect, useRef, useState } from "react";
 import { TouchableOpacity, StyleSheet, View as RNView } from "react-native";
 import Feather from "@expo/vector-icons/Feather";
 import Ionicons from "@expo/vector-icons/Ionicons";
@@ -25,6 +26,24 @@ const AnimatedTouchableOpacity =
 export default function BottomTabBar({ state, descriptors, navigation }) {
   const insets = useSafeAreaInsets();
 
+  // Highlight the tapped tab immediately; the screen switch follows a frame
+  // later. Synced back to the real index for back button, deep links, etc.
+  const [pendingIndex, setPendingIndex] = useState<number>(state.index);
+  const navigateFrameRef = useRef<number | null>(null);
+
+  useEffect(() => {
+    setPendingIndex(state.index);
+  }, [state.index]);
+
+  useEffect(
+    () => () => {
+      if (navigateFrameRef.current !== null) {
+        cancelAnimationFrame(navigateFrameRef.current);
+      }
+    },
+    []
+  );
+
   return (
     <RNView
       style={[
@@ -50,7 +69,7 @@ export default function BottomTabBar({ state, descriptors, navigation }) {
             ? options.title
             : route.name;
 
-        const isFocused = state.index === index;
+        const isFocused = pendingIndex === index;
 
         const onPress = () => {
           const event = navigation.emit({
@@ -59,8 +78,26 @@ export default function BottomTabBar({ state, descriptors, navigation }) {
             canPreventDefault: true,
           });
 
-          if (!isFocused && !event.defaultPrevented) {
-            navigation.navigate(route.name, route.params);
+          if (state.index === index) {
+            // Tapped back to the current tab before a pending switch ran.
+            if (navigateFrameRef.current !== null) {
+              cancelAnimationFrame(navigateFrameRef.current);
+              navigateFrameRef.current = null;
+              setPendingIndex(index);
+            }
+            return;
+          }
+
+          if (!event.defaultPrevented) {
+            setPendingIndex(index);
+            // Let the highlight paint first, then do the screen work.
+            if (navigateFrameRef.current !== null) {
+              cancelAnimationFrame(navigateFrameRef.current);
+            }
+            navigateFrameRef.current = requestAnimationFrame(() => {
+              navigateFrameRef.current = null;
+              navigation.navigate(route.name, route.params);
+            });
           }
         };
 
