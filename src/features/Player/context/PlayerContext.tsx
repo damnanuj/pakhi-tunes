@@ -66,9 +66,8 @@ import {
 } from "../utils/playerPositionSync";
 import {
   assertCanGuestListen,
-  reportAndSwitch,
-  startTracking,
-  stopTracking,
+  beginPlay,
+  endPlay,
 } from "src/features/listening/services/listeningTracker";
 import {
   endPresenceIfBackgroundAndNotPlaying,
@@ -268,6 +267,10 @@ export function PlayerProvider({ children }: { children: ReactNode }) {
       usePlayerStore.getState().setPlaybackLoading(true);
 
       try {
+        // End the previous song's play and start this one before the native
+        // player changes state, so the Playing event opens the new play.
+        beginPlay(track);
+
         await ensurePlayerSetup();
         await TrackPlayer.reset();
 
@@ -281,8 +284,6 @@ export function PlayerProvider({ children }: { children: ReactNode }) {
           historyRecordedForTrackIdRef.current = track.id;
           recordPlayToHistory(activeTrackToHistoryPayload(track));
         }
-
-        void reportAndSwitch(track);
 
         const progress = await TrackPlayer.getProgress();
         usePlayerStore.getState().setPlayback({
@@ -542,12 +543,16 @@ export function PlayerProvider({ children }: { children: ReactNode }) {
   }, [playQueueAtIndex, seekToMillis]);
 
   const handleTrackEnded = useCallback(async () => {
-    await stopTracking();
+    endPlay();
 
     const state = usePlayerStore.getState();
     const { repeatMode } = state;
 
     if (repeatMode === "one") {
+      // Each loop of a repeated song is its own play.
+      if (state.activeTrack) {
+        beginPlay(state.activeTrack);
+      }
       try {
         await TrackPlayer.seekTo(0);
         await TrackPlayer.play();
@@ -613,8 +618,8 @@ export function PlayerProvider({ children }: { children: ReactNode }) {
       const positionMs = Math.round(progress.position * 1000);
       const repeatMode = usePlayerStore.getState().repeatMode;
       if (state.state === State.Playing) {
+        // Listening time pauses via the native Paused state event.
         await TrackPlayer.pause();
-        void stopTracking();
         void endPresenceIfBackgroundAndNotPlaying();
         emitHostPauseIfHosting(positionMs, repeatMode);
       } else {
@@ -622,10 +627,6 @@ export function PlayerProvider({ children }: { children: ReactNode }) {
           return;
         }
         await TrackPlayer.play();
-        const activeTrack = usePlayerStore.getState().activeTrack;
-        if (activeTrack) {
-          startTracking(activeTrack);
-        }
         emitHostPlayIfHosting(positionMs, repeatMode);
       }
     } catch {
@@ -682,7 +683,7 @@ export function PlayerProvider({ children }: { children: ReactNode }) {
   }, [applyRepeatModeToPlayer]);
 
   const stopPlaybackAndClear = useCallback(async () => {
-    await stopTracking();
+    endPlay();
     void endPresenceSession();
     await resetNativePlayer();
     usePlayerStore.getState().setActiveTrack(null);

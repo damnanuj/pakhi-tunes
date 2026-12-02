@@ -10,7 +10,12 @@ export type ListeningReportPayload = {
   artworkUrl?: string;
   albumName?: string;
   durationSec?: number;
+  /** Time actually played since the previous report of this play. */
   listenedMs: number;
+  /** True only on the first report of a song start; the server counts one play. */
+  newPlay: boolean;
+  /** Identifies one song start across its reports (debugging / dedupe). */
+  playId: string;
   deviceId: string;
 };
 
