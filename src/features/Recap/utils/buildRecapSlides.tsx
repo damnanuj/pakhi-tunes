@@ -52,7 +52,9 @@ export function buildRecapSlides(data: RecapData): RecapSlide[] {
     intro,
     {
       key: "minutes",
-      render: () => <MinutesSlide totalMinutes={data.totalMinutes} />,
+      render: () => (
+        <MinutesSlide year={data.year} totalMinutes={data.totalMinutes} />
+      ),
     },
   ];
 
@@ -72,7 +74,13 @@ export function buildRecapSlides(data: RecapData): RecapSlide[] {
   if (data.topArtists.length) {
     slides.push({
       key: "topArtist",
-      render: () => <TopArtistSlide artists={data.topArtists} />,
+      render: () => (
+        <TopArtistSlide
+          artists={data.topArtists}
+          totalMinutes={data.totalMinutes}
+          topSongs={data.topSongs}
+        />
+      ),
     });
   }
   if (data.topSongs.length) {
@@ -100,6 +108,7 @@ export function buildRecapSlides(data: RecapData): RecapSlide[] {
       key: "discovery",
       render: () => (
         <DiscoverySlide
+          year={data.year}
           uniqueSongs={data.uniqueSongs}
           uniqueArtists={data.uniqueArtists}
           languages={data.languages}

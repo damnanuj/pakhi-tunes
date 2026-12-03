@@ -24,40 +24,70 @@ export function getReplayLine(playCount: number): string {
   return "Are you okay? 😅";
 }
 
-export type MinutesComparison = {
-  /** Short stat chip, e.g. "72 hours". */
-  chip: string;
-  /** Cheeky one-liner under the number. */
-  line: string;
+const MS_PER_DAY = 24 * 60 * 60 * 1000;
+
+/** Days of the year that have passed so far (the whole year once it is over). */
+export function daysElapsedInYear(year: number, now: Date = new Date()): number {
+  const start = new Date(year, 0, 1).getTime();
+  const end = Math.min(now.getTime(), new Date(year + 1, 0, 1).getTime());
+  return Math.max(1, Math.round((end - start) / MS_PER_DAY));
+}
+
+/** Discovery pace, e.g. "That's 6 new songs every week 🧭". */
+export function getDiscoveryLine(
+  uniqueSongs: number,
+  year: number,
+  now: Date = new Date()
+): string {
+  const days = daysElapsedInYear(year, now);
+  const perWeek = (uniqueSongs / days) * 7;
+
+  if (perWeek >= 1.5) {
+    return `That's ${Math.round(perWeek)} new songs every week 🧭`;
+  }
+  if (uniqueSongs > 0) {
+    const everyDays = Math.max(1, Math.round(days / uniqueSongs));
+    return `A new song every ${everyDays} ${everyDays === 1 ? "day" : "days"}. Picky, we like it 😌`;
+  }
+  return "Your next favourite song is waiting 🎧";
+}
+
+export type MinutesBreakdown = {
+  /** e.g. "72" */
+  hours: string;
+  /** Listening time as whole days back to back, e.g. "3" or "0.4". */
+  days: string;
+  /** Average per day of the year so far, e.g. "13". */
+  perDay: string;
 };
 
-/** Picks a comparison that fits how much the user actually listened. */
-export function getMinutesComparison(totalMinutes: number): MinutesComparison {
+/** Small numbers read better with one decimal; tiny ones as "<1". */
+function formatSmall(n: number): string {
+  if (n > 0 && n < 1) return n < 0.1 ? "<1" : n.toFixed(1);
+  if (n < 10) return String(Math.round(n * 10) / 10);
+  return formatCount(n);
+}
+
+export function getMinutesBreakdown(
+  totalMinutes: number,
+  year: number,
+  now: Date = new Date()
+): MinutesBreakdown {
+  const hours = totalMinutes / 60;
+  return {
+    hours: formatSmall(hours),
+    days: formatSmall(hours / 24),
+    perDay: formatSmall(totalMinutes / daysElapsedInYear(year, now)),
+  };
+}
+
+/** Cheeky line that fits how much the user actually listened. */
+export function getMinutesLine(totalMinutes: number): string {
   const hours = totalMinutes / 60;
   const days = hours / 24;
 
-  if (totalMinutes < 60) {
-    return {
-      chip: `${Math.round(totalMinutes)} min`,
-      line: "A warm-up year. 2027 is yours 🔥",
-    };
-  }
-  if (hours < 10) {
-    return {
-      chip: `${Math.round(hours)} hours`,
-      line: "Quality over quantity. Every minute counted 😌",
-    };
-  }
-  if (days < 1) {
-    return {
-      chip: `${Math.round(hours)} hours`,
-      line: "That's a full binge-watch, except better 🎧",
-    };
-  }
-  const roundedDays = Math.round(days * 10) / 10;
-  const dayLabel = roundedDays === 1 ? "day" : "days";
-  return {
-    chip: `${roundedDays} ${dayLabel} non-stop`,
-    line: `${formatCount(hours)} hours of vibes. Basically ${formatCount(days)} ${Math.round(days) === 1 ? "day" : "days"} of ignoring calls 📵`,
-  };
+  if (totalMinutes < 60) return "A warm-up year. Next year is yours 🔥";
+  if (hours < 10) return "Quality over quantity. Every minute counted 😌";
+  if (days < 1) return "That's a full binge-watch, except better 🎧";
+  return `Basically ${formatCount(days)} ${Math.round(days) === 1 ? "day" : "days"} of ignoring calls 📵`;
 }
