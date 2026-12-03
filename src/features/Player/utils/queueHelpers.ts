@@ -137,6 +137,16 @@ export function dedupeSongsById(songs: ArtistSong[]): ArtistSong[] {
   return out;
 }
 
+/** True when both lists hold the same song objects in the same order. */
+export function isSameSongList(a: ArtistSong[], b: ArtistSong[]): boolean {
+  if (a === b) return true;
+  if (a.length !== b.length) return false;
+  for (let i = 0; i < a.length; i += 1) {
+    if (a[i] !== b[i]) return false;
+  }
+  return true;
+}
+
 /**
  * Shuffle only the songs after `currentIndex`. History (already played) and the
  * current song keep their positions, so played songs never come back up next.

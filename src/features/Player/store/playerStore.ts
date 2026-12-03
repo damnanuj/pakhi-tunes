@@ -6,6 +6,7 @@ import {
   dedupeSongsById,
   findSongIndex,
   hasQueue,
+  isSameSongList,
   isSongInQueue,
   SEARCH_QUEUE_SOURCE,
   shouldCollapseQueue,
@@ -296,6 +297,12 @@ export const usePlayerStore = create<PlayerState & PlayerActions>((set, get) => 
     const songs = dedupeSongsById(incoming);
     const newIndex = findSongIndex(songs, state.activeTrack.id);
     if (newIndex < 0) return;
+    // Nothing changed: skip the write. dedupeSongsById always returns a new
+    // array, so writing it back would re-trigger any QueueProvider fed from
+    // this queue (e.g. Up Next) and loop forever.
+    if (isSameSongList(songs, state.queue) && newIndex === state.queueIndex) {
+      return;
+    }
     set({
       queue: songs,
       originalQueue: songs,

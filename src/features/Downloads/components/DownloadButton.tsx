@@ -1,4 +1,4 @@
-import { useCallback, useMemo, useState } from "react";
+import { memo, useCallback, useMemo, useState } from "react";
 import {
   Alert,
   Pressable,
@@ -114,7 +114,7 @@ interface DownloadButtonProps {
   track: ActiveTrack;
 }
 
-export default function DownloadButton({ track }: DownloadButtonProps) {
+function DownloadButton({ track }: DownloadButtonProps) {
   const [qualityDialogOpen, setQualityDialogOpen] = useState(false);
   const [removeDialogOpen, setRemoveDialogOpen] = useState(false);
   const [isSubmittingQuality, setIsSubmittingQuality] = useState(false);
@@ -231,3 +231,5 @@ export default function DownloadButton({ track }: DownloadButtonProps) {
     </>
   );
 }
+
+export default memo(DownloadButton);

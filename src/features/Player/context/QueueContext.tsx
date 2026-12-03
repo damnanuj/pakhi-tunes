@@ -28,6 +28,8 @@ export function QueueProvider({ songs, source, children }: QueueProviderProps) {
 
   useEffect(() => {
     const state = usePlayerStore.getState();
+    // Provider fed the store's own queue (Up Next): nothing to sync back.
+    if (songs === state.queue) return;
     if (!sourcesMatch(state.queueSource, source)) return;
     syncQueueSongs(songs);
   }, [songs, source, syncQueueSongs]);
