@@ -1,6 +1,7 @@
 import { Image } from "react-native";
+import { useRouter } from "expo-router";
 import { XStack, YStack } from "tamagui";
-import { Bell, Settings } from "@tamagui/lucide-icons";
+import { Bell, Settings, Sparkles } from "@tamagui/lucide-icons";
 import {
   scale,
   moderateScale,
@@ -18,6 +19,8 @@ const BRAND_ICON_SIZE = moderateScale(40);
  * Shows "Pakhi Tunes" on the left and FREE MUSIC badge, Bell, Settings on the right.
  */
 export default function AppHeader() {
+  const router = useRouter();
+
   return (
     <ScreenHeader
       leftContent={
@@ -42,6 +45,19 @@ export default function AppHeader() {
       }
       rightContent={
         <XStack gap={scale(10)} items="center">
+          {/* Dev-only shortcut to preview recap slides. __DEV__ is false in
+              release builds and OTA updates, so users never see it. */}
+          {__DEV__ ? (
+            <CircularButton
+              onPress={() => router.push("/recap")}
+              accessibilityLabel="Preview recap"
+            >
+              <Sparkles
+                size={moderateScale(20)}
+                color={themeColors.dark.accent}
+              />
+            </CircularButton>
+          ) : null}
           <CircularButton>
             <YStack items="center" justify="center">
               <MyText
