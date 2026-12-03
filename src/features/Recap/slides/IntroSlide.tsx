@@ -1,5 +1,5 @@
 import { useEffect } from "react";
-import { StyleSheet, View, useWindowDimensions } from "react-native";
+import { Image, StyleSheet, View, useWindowDimensions } from "react-native";
 import Animated, {
   FadeIn,
   FadeInDown,
@@ -17,6 +17,7 @@ import { moderateScale } from "src/utils/functions/dimensions";
 
 const ACCENT = themeColors.dark.accent;
 const BG = themeColors.dark.background;
+const PAKHI_BIRD_ICON = require("../../../../assets/images/pakhi-bird-icon.png");
 
 type IntroSlideProps = {
   firstName: string;
@@ -98,28 +99,32 @@ export default function IntroSlide({ firstName, year }: IntroSlideProps) {
 
   return (
     <View style={styles.root}>
-      {/* Background glow */}
-      <GlowOrb
-        size={short * 0.9}
-        top={height * 0.18}
-        left={-short * 0.35}
-        opacity={0.1}
-        delay={0}
-      />
+      {/* Faint background glows. */}
       <GlowOrb
         size={short * 0.7}
-        top={height * 0.48}
-        left={width - short * 0.4}
+        top={height * 0.5}
+        left={-short * 0.25}
         opacity={0.08}
-        delay={900}
+      />
+      <GlowOrb
+        size={short * 0.6}
+        top={height * 0.58}
+        left={width - short * 0.4}
+        opacity={0.06}
+        delay={1200}
       />
 
       <View style={styles.content}>
-        <Animated.View entering={FadeIn.duration(500)}>
+        <Animated.View entering={FadeIn.duration(500)} style={styles.brandRow}>
+          <Image
+            source={PAKHI_BIRD_ICON}
+            style={{ width: moderateScale(34), height: moderateScale(34) }}
+            resizeMode="contain"
+            accessibilityIgnoresInvertColors
+          />
           <MyText
             color={ACCENT}
-            fontSize={moderateScale(30)}
-            textAlign="center"
+            fontSize={moderateScale(28)}
             style={{ fontFamily: "NeoNeon" }}
           >
             Pakhi Tunes
@@ -127,7 +132,19 @@ export default function IntroSlide({ firstName, year }: IntroSlideProps) {
         </Animated.View>
 
         <View style={styles.center}>
-          <Animated.View entering={FadeInDown.delay(150).duration(500)}>
+          <Animated.View entering={FadeInDown.delay(100).duration(500)}>
+            <MyText
+              weight="700"
+              fontSize={moderateScale(15)}
+              color={themeColors.dark.textMuted}
+              textAlign="center"
+              style={{ marginBottom: 14 }}
+            >
+              Fresh out the oven: your {year} Recap 🍞
+            </MyText>
+          </Animated.View>
+
+          <Animated.View entering={FadeInDown.delay(350).duration(500)}>
             <MyText
               weight="800"
               fontSize={moderateScale(26)}
@@ -192,6 +209,11 @@ const styles = StyleSheet.create({
     paddingHorizontal: 24,
     paddingTop: 72,
     paddingBottom: 56,
+  },
+  brandRow: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 8,
   },
   center: {
     alignItems: "center",

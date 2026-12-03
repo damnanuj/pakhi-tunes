@@ -1,17 +1,15 @@
 import { Pressable, StyleSheet, View, useWindowDimensions } from "react-native";
 import Animated, { FadeIn, FadeInUp, ZoomIn } from "react-native-reanimated";
-import { LinearGradient } from "expo-linear-gradient";
-import { Repeat, Share2 } from "@tamagui/lucide-icons";
+import { Repeat } from "@tamagui/lucide-icons";
 import MyText from "src/components/MyText";
 import themeColors from "src/utils/theme/colors";
 import { moderateScale } from "src/utils/functions/dimensions";
+import GlassCard from "../components/GlassCard";
 import GlowOrb from "../components/GlowOrb";
 import { formatCount } from "../utils/recapFormat";
 
 /** Height reserved at the bottom for the action buttons. */
 export const FINALE_ACTIONS_HEIGHT = 120;
-
-const CARD_GRADIENT = ["#24252c", "#141416", "#0b0b0c"] as const;
 
 type FinaleSlideProps = {
   year: number;
@@ -20,7 +18,6 @@ type FinaleSlideProps = {
   topSong?: string;
   personalityName: string;
   personalityEmoji: string;
-  onShare: () => void;
   onReplay: () => void;
 };
 
@@ -61,7 +58,6 @@ export default function FinaleSlide({
   topSong,
   personalityName,
   personalityEmoji,
-  onShare,
   onReplay,
 }: FinaleSlideProps) {
   const { width, height } = useWindowDimensions();
@@ -71,24 +67,27 @@ export default function FinaleSlide({
 
   return (
     <View style={styles.root}>
+      {/* Faint glows behind the card so the frosted glass reads. */}
       <GlowOrb
-        size={short * 0.9}
-        top={height * 0.14}
-        left={(width - short * 0.9) / 2}
-        opacity={0.05}
+        size={short * 0.75}
+        top={height * 0.18}
+        left={-short * 0.25}
+        opacity={0.09}
+      />
+      <GlowOrb
+        size={short * 0.65}
+        top={height * 0.45}
+        left={width - short * 0.45}
+        opacity={0.07}
+        delay={1200}
       />
 
       <View style={styles.content}>
         <Animated.View
           entering={ZoomIn.delay(150).springify().damping(14)}
-          style={[styles.cardShadow, { width: cardWidth }]}
+          style={{ width: cardWidth }}
         >
-          <LinearGradient
-            colors={CARD_GRADIENT}
-            start={{ x: 0, y: 0 }}
-            end={{ x: 1, y: 1 }}
-            style={styles.card}
-          >
+          <GlassCard style={styles.card}>
             {/* Header */}
             <View style={styles.headerRow}>
               <MyText
@@ -179,7 +178,7 @@ export default function FinaleSlide({
               </MyText>
               <View style={styles.footerDot} />
             </View>
-          </LinearGradient>
+          </GlassCard>
         </Animated.View>
 
         <Animated.View entering={FadeIn.delay(900).duration(600)}>
@@ -199,25 +198,6 @@ export default function FinaleSlide({
         entering={FadeInUp.delay(1200).duration(500)}
         style={[styles.actions, { height: FINALE_ACTIONS_HEIGHT }]}
       >
-        <Pressable
-          onPress={onShare}
-          accessibilityRole="button"
-          accessibilityLabel="Share your recap"
-          style={({ pressed }) => [
-            styles.button,
-            styles.buttonPrimary,
-            { opacity: pressed ? 0.85 : 1 },
-          ]}
-        >
-          <Share2 size={moderateScale(18)} color={themeColors.dark.onAccent} />
-          <MyText
-            weight="800"
-            fontSize={moderateScale(15)}
-            color={themeColors.dark.onAccent}
-          >
-            Share
-          </MyText>
-        </Pressable>
         <Pressable
           onPress={onReplay}
           accessibilityRole="button"
@@ -256,18 +236,8 @@ const styles = StyleSheet.create({
     paddingTop: 56,
     paddingBottom: FINALE_ACTIONS_HEIGHT,
   },
-  cardShadow: {
-    borderRadius: 28,
-    elevation: 16,
-    shadowColor: "#000",
-    shadowOffset: { width: 0, height: 12 },
-    shadowOpacity: 0.6,
-    shadowRadius: 24,
-  },
   card: {
     borderRadius: 28,
-    borderWidth: 1,
-    borderColor: themeColors.dark.borderSecondary,
     paddingHorizontal: 22,
     paddingTop: 20,
     paddingBottom: 18,
@@ -283,7 +253,7 @@ const styles = StyleSheet.create({
     paddingVertical: 4,
     borderRadius: 999,
     borderWidth: 1,
-    borderColor: themeColors.dark.borderSecondary,
+    borderColor: "rgba(255,255,255,0.2)",
   },
   accentBar: {
     width: 36,
@@ -299,7 +269,7 @@ const styles = StyleSheet.create({
     marginTop: 18,
     paddingTop: 16,
     borderTopWidth: 1,
-    borderTopColor: themeColors.dark.borderSecondary,
+    borderTopColor: "rgba(255,255,255,0.14)",
   },
   gridCell: {
     flex: 1,
@@ -327,7 +297,7 @@ const styles = StyleSheet.create({
     marginTop: 18,
     paddingTop: 14,
     borderTopWidth: 1,
-    borderTopColor: themeColors.dark.borderSecondary,
+    borderTopColor: "rgba(255,255,255,0.14)",
     borderStyle: "dashed",
   },
   footerDot: {
@@ -357,9 +327,6 @@ const styles = StyleSheet.create({
     paddingVertical: 13,
     borderRadius: 999,
     minWidth: 130,
-  },
-  buttonPrimary: {
-    backgroundColor: themeColors.dark.accent,
   },
   buttonGhost: {
     borderWidth: 1.5,

@@ -8,6 +8,8 @@ import MyText from "src/components/MyText";
 import themeColors from "src/utils/theme/colors";
 import { moderateScale } from "src/utils/functions/dimensions";
 import ArtworkTile from "../components/ArtworkTile";
+import GlassCard from "../components/GlassCard";
+import GlowOrb from "../components/GlowOrb";
 import SlideLabel from "../components/SlideLabel";
 import { formatCount } from "../utils/recapFormat";
 import type { RecapSong } from "../types/recap.types";
@@ -27,9 +29,10 @@ function TopCard({ song, artSize }: { song: TopSong; artSize: number }) {
     >
       <MyText
         weight="900"
-        fontSize={moderateScale(34)}
+        fontSize={moderateScale(30)}
         color={themeColors.dark.onAccent}
-        style={{ includeFontPadding: false, width: moderateScale(44) }}
+        numberOfLines={1}
+        style={{ includeFontPadding: false, flexShrink: 0 }}
       >
         #1
       </MyText>
@@ -77,44 +80,46 @@ function SongRow({
   delay: number;
 }) {
   return (
-    <Animated.View
-      entering={FadeInRight.delay(delay).springify().damping(16)}
-      style={styles.row}
-    >
-      <MyText
-        weight="900"
-        fontSize={moderateScale(20)}
-        color={themeColors.dark.accent}
-        style={{ width: moderateScale(44) }}
-      >
-        #{rank}
-      </MyText>
-      <ArtworkTile uri={song.artworkUrl} title={song.title} size={artSize} />
-      <View style={styles.textCol}>
+    <Animated.View entering={FadeInRight.delay(delay).springify().damping(16)}>
+      <GlassCard style={styles.row}>
         <MyText
-          weight="800"
-          fontSize={moderateScale(16)}
-          color={themeColors.dark.onSurface}
+          weight="900"
+          fontSize={moderateScale(20)}
+          color={themeColors.dark.accent}
           numberOfLines={1}
+          style={{ width: moderateScale(36), flexShrink: 0 }}
         >
-          {song.title}
+          #{rank}
         </MyText>
+        <ArtworkTile uri={song.artworkUrl} title={song.title} size={artSize} />
+        <View style={styles.textCol}>
+          <MyText
+            weight="800"
+            fontSize={moderateScale(16)}
+            color={themeColors.dark.onSurface}
+            numberOfLines={1}
+          >
+            {song.title}
+          </MyText>
+          <MyText
+            weight="500"
+            fontSize={moderateScale(12)}
+            color={themeColors.dark.onSurface}
+            numberOfLines={1}
+            style={{ opacity: 0.65 }}
+          >
+            {song.artist}
+          </MyText>
+        </View>
         <MyText
-          weight="500"
+          weight="700"
           fontSize={moderateScale(12)}
-          color={themeColors.dark.textMuted}
-          numberOfLines={1}
+          color={themeColors.dark.onSurface}
+          style={{ opacity: 0.65 }}
         >
-          {song.artist}
+          {formatCount(song.minutes)} min
         </MyText>
-      </View>
-      <MyText
-        weight="700"
-        fontSize={moderateScale(12)}
-        color={themeColors.dark.textMuted}
-      >
-        {formatCount(song.minutes)} min
-      </MyText>
+      </GlassCard>
     </Animated.View>
   );
 }
@@ -131,6 +136,21 @@ export default function TopSongsSlide({ songs }: TopSongsSlideProps) {
 
   return (
     <View style={styles.root}>
+      {/* Faint glows behind the list so the frosted rows read. */}
+      <GlowOrb
+        size={short * 0.7}
+        top={height * 0.42}
+        left={-short * 0.25}
+        opacity={0.09}
+      />
+      <GlowOrb
+        size={short * 0.6}
+        top={height * 0.6}
+        left={width - short * 0.4}
+        opacity={0.07}
+        delay={1200}
+      />
+
       <View style={styles.content}>
         <SlideLabel>Your 2026 soundtrack</SlideLabel>
 
@@ -177,7 +197,7 @@ const styles = StyleSheet.create({
     paddingBottom: 56,
   },
   list: {
-    gap: 14,
+    gap: 10,
   },
   topCard: {
     flexDirection: "row",
@@ -193,6 +213,8 @@ const styles = StyleSheet.create({
     alignItems: "center",
     gap: 12,
     paddingHorizontal: 14,
+    paddingVertical: 10,
+    borderRadius: 18,
   },
   textCol: {
     flex: 1,

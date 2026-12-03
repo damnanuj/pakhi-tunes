@@ -1,12 +1,20 @@
-import { useCallback, useMemo, useState, type ReactNode } from "react";
+import { useCallback, useEffect, useMemo, useState, type ReactNode } from "react";
 import { ActivityIndicator, Pressable, StyleSheet, View } from "react-native";
 import { StatusBar } from "expo-status-bar";
 import { useRouter } from "expo-router";
 import { X } from "@tamagui/lucide-icons";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
+import Animated, {
+  Easing,
+  cancelAnimation,
+  runOnJS,
+  useAnimatedStyle,
+  useSharedValue,
+  withTiming,
+  type SharedValue,
+} from "react-native-reanimated";
 import MyText from "src/components/MyText";
 import ConnectionErrorState from "src/components/ConnectionErrorState";
-import { appToast } from "src/components/toast/appToastHelpers";
 import { useNetwork } from "src/contexts/NetworkContext";
 import { useAuth } from "src/features/auth/hooks/useAuth";
 import { useConnectionErrorProps } from "src/hooks/useConnectionErrorProps";
@@ -17,8 +25,33 @@ import { useRecap } from "../queries/recapQuery";
 import { buildRecapSlides, type SlideActions } from "../utils/buildRecapSlides";
 
 const RECAP_YEAR = new Date().getFullYear();
+const SLIDE_DURATION_MS = 5000;
 
-/** Full-screen recap: tap right for next, left for back, long-press to replay. */
+/** One story segment: full when passed, filling while current, empty ahead. */
+function ProgressSegment({
+  state,
+  progress,
+}: {
+  state: "done" | "current" | "upcoming";
+  progress: SharedValue<number>;
+}) {
+  const fillStyle = useAnimatedStyle(() => ({
+    width: `${
+      state === "done" ? 100 : state === "current" ? progress.value * 100 : 0
+    }%`,
+  }));
+
+  return (
+    <View style={styles.segment}>
+      <Animated.View style={[styles.segmentFill, fillStyle]} />
+    </View>
+  );
+}
+
+/**
+ * Full-screen recap. Each slide plays for 5 seconds, then moves on.
+ * Tap right for next, left for back; hold anywhere to pause.
+ */
 export default function RecapPage() {
   const router = useRouter();
   const insets = useSafeAreaInsets();
@@ -44,11 +77,44 @@ export default function RecapPage() {
     [slides.length]
   );
 
-  const replaySlide = useCallback(() => setReplayKey((k) => k + 1), []);
+  // Story timer: fills the current segment over 5s, then moves on.
+  // The last slide just fills and stays, so the Replay button is reachable.
+  const progress = useSharedValue(0);
+  const slideCount = slides.length;
+  const isLastSlide = index === slideCount - 1;
+
+  const goNext = useCallback(() => go(1), [go]);
+
+  const runTimer = useCallback(
+    (from: number) => {
+      progress.value = withTiming(
+        1,
+        {
+          duration: (1 - from) * SLIDE_DURATION_MS,
+          easing: Easing.linear,
+        },
+        (finished) => {
+          if (finished && !isLastSlide) runOnJS(goNext)();
+        }
+      );
+    },
+    [goNext, isLastSlide, progress]
+  );
+
+  useEffect(() => {
+    if (!slideCount) return;
+    progress.value = 0;
+    runTimer(0);
+    return () => cancelAnimation(progress);
+  }, [index, replayKey, slideCount, runTimer, progress]);
+
+  const pause = useCallback(() => cancelAnimation(progress), [progress]);
+  const resume = useCallback(() => {
+    if (progress.value < 1) runTimer(progress.value);
+  }, [progress, runTimer]);
 
   const actions: SlideActions = useMemo(
     () => ({
-      onShare: () => appToast.info("Sharing is coming soon 👀"),
       onReplay: () => {
         setIndex(0);
         setReplayKey((k) => k + 1);
@@ -132,7 +198,6 @@ export default function RecapPage() {
       />
     );
   } else {
-    const isLast = index === slides.length - 1;
     body = (
       <>
         <View key={`${slide.key}-${replayKey}`} style={StyleSheet.absoluteFill}>
@@ -147,25 +212,33 @@ export default function RecapPage() {
             { bottom: slide.hasActions ? FINALE_ACTIONS_HEIGHT : 0 },
           ]}
         >
+          {/* A hold counts as a long press, which skips the tap action. */}
           <Pressable
             style={{ flex: 1 }}
             onPress={() => go(-1)}
-            onLongPress={replaySlide}
+            onPressIn={pause}
+            onPressOut={resume}
+            onLongPress={() => {}}
+            delayLongPress={250}
             accessibilityLabel="Previous slide"
           />
           <Pressable
             style={{ flex: 2 }}
-            onPress={() => (isLast ? router.back() : go(1))}
-            onLongPress={replaySlide}
-            accessibilityLabel={isLast ? "Close recap" : "Next slide"}
+            onPress={() => (isLastSlide ? router.back() : go(1))}
+            onPressIn={pause}
+            onPressOut={resume}
+            onLongPress={() => {}}
+            delayLongPress={250}
+            accessibilityLabel={isLastSlide ? "Close recap" : "Next slide"}
           />
         </View>
 
         <View style={[styles.progressRow, { top: insets.top + 8 }]}>
           {slides.map((s, i) => (
-            <View
+            <ProgressSegment
               key={s.key}
-              style={[styles.segment, { opacity: i <= index ? 1 : 0.25 }]}
+              state={i < index ? "done" : i === index ? "current" : "upcoming"}
+              progress={progress}
             />
           ))}
         </View>
@@ -219,6 +292,11 @@ const styles = StyleSheet.create({
     flex: 1,
     height: 3,
     borderRadius: 2,
+    overflow: "hidden",
+    backgroundColor: "rgba(255,255,255,0.25)",
+  },
+  segmentFill: {
+    height: "100%",
     backgroundColor: themeColors.dark.onSurface,
   },
   close: {

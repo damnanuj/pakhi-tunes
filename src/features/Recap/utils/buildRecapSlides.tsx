@@ -13,7 +13,6 @@ import type { RecapData } from "../types/recap.types";
 import { getPersonality } from "./recapPersonality";
 
 export type SlideActions = {
-  onShare: () => void;
   onReplay: () => void;
 };
 
@@ -31,7 +30,9 @@ export type RecapSlide = {
 export function buildRecapSlides(data: RecapData): RecapSlide[] {
   const intro: RecapSlide = {
     key: "intro",
-    render: () => <IntroSlide firstName={data.firstName} year={data.year} />,
+    render: () => (
+      <IntroSlide firstName={data.firstName} year={data.year} />
+    ),
   };
 
   if (!data.hasEnoughData) {
@@ -130,7 +131,6 @@ export function buildRecapSlides(data: RecapData): RecapSlide[] {
           topSong={data.topSongs[0]?.title}
           personalityName={personality.name}
           personalityEmoji={personality.emoji}
-          onShare={actions.onShare}
           onReplay={actions.onReplay}
         />
       ),
