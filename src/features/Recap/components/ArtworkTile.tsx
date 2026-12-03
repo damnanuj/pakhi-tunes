@@ -6,7 +6,7 @@ import themeColors from "src/utils/theme/colors";
 const FALLBACK_COLORS = [themeColors.dark.accent, "#5a5a00", "#141414"] as const;
 
 type ArtworkTileProps = {
-  uri?: string;
+  uri?: string | null;
   /** Used for the fallback letter. */
   title: string;
   size: number;

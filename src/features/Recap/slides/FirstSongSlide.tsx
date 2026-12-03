@@ -19,7 +19,7 @@ import SlideLabel from "../components/SlideLabel";
 import StatChip from "../components/StatChip";
 import { formatRecapDate } from "../utils/recapFormat";
 
-const GROOVES = [0.92, 0.8, 0.68, 0.56];
+const GROOVES = [0.92, 0.8, 0.7];
 
 type FirstSongSlideProps = {
   title: string;
@@ -51,8 +51,7 @@ function Vinyl({
     transform: [{ rotate: `${spin.value}deg` }],
   }));
 
-  const labelSize = size * 0.4;
-  const holeSize = size * 0.05;
+  const labelSize = size * 0.6;
 
   return (
     <Animated.View
@@ -75,20 +74,7 @@ function Vinyl({
           ]}
         />
       ))}
-      {/* A faint highlight so the spin reads as motion. */}
-      <View
-        style={[
-          styles.shine,
-          { width: size * 0.5, height: size * 0.08, top: size * 0.16 },
-        ]}
-      />
       <ArtworkTile uri={artworkUrl} title={title} size={labelSize} round />
-      <View
-        style={[
-          styles.hole,
-          { width: holeSize, height: holeSize, borderRadius: holeSize / 2 },
-        ]}
-      />
     </Animated.View>
   );
 }
@@ -200,18 +186,6 @@ const styles = StyleSheet.create({
     position: "absolute",
     borderWidth: 1,
     borderColor: "rgba(255,255,255,0.07)",
-  },
-  shine: {
-    position: "absolute",
-    borderRadius: 999,
-    backgroundColor: "rgba(255,255,255,0.06)",
-    transform: [{ rotate: "-20deg" }],
-  },
-  hole: {
-    position: "absolute",
-    backgroundColor: themeColors.dark.background,
-    borderWidth: 1,
-    borderColor: themeColors.dark.accent,
   },
   titleBlock: {
     marginTop: 28,

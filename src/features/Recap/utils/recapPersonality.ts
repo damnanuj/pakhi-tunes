@@ -28,15 +28,16 @@ export function getPersonality(data: RecapData): Personality {
   const topShare =
     topArtist && data.totalMinutes > 0 ? topArtist.minutes / data.totalMinutes : 0;
   const languageNames = data.languages.map((l) => l.name);
+  const replayed = data.mostReplayed;
 
-  if (data.mostReplayed.playCount >= REPEAT_PLAYS) {
+  if (replayed && replayed.playCount >= REPEAT_PLAYS) {
     return {
       key: "repeatOffender",
       emoji: "🔁",
       name: "The Repeat Offender",
       description: "Once you love a song, you really love it. Skip button? Never heard of her.",
       stats: [
-        `${data.mostReplayed.title}: ${data.mostReplayed.playCount} plays`,
+        `${replayed.title}: ${replayed.playCount} plays`,
         `${formatCount(data.totalMinutes)} minutes this year`,
         `${formatCount(data.uniqueSongs)} songs, but one true love`,
       ],
@@ -92,7 +93,7 @@ export function getPersonality(data: RecapData): Personality {
     description: "You don't follow the mood. You set it.",
     stats: [
       `${formatCount(data.totalMinutes)} minutes of vibes`,
-      `Top song: ${data.topSongs[0]?.title ?? data.mostReplayed.title}`,
+      `Top song: ${data.topSongs[0]?.title ?? replayed?.title ?? "—"}`,
       `${formatCount(data.uniqueArtists)} artists in rotation`,
     ],
   };

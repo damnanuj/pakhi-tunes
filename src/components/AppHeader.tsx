@@ -45,12 +45,12 @@ export default function AppHeader() {
       }
       rightContent={
         <XStack gap={scale(10)} items="center">
-          {/* Dev-only shortcut to preview recap slides. __DEV__ is false in
+          {/* Dev-only shortcut to the recap. __DEV__ is false in
               release builds and OTA updates, so users never see it. */}
           {__DEV__ ? (
             <CircularButton
               onPress={() => router.push("/recap")}
-              accessibilityLabel="Preview recap"
+              accessibilityLabel="Open recap"
             >
               <Sparkles
                 size={moderateScale(20)}
