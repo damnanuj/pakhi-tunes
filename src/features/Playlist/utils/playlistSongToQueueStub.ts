@@ -27,7 +27,6 @@ export function playlistSongToQueueStub(song: PlaylistSong): ArtistSong {
     explicitContent: false,
     playCount: 0,
     language: "",
-    hasLyrics: false,
     lyricsId: null,
     lyrics: null,
     url: "",

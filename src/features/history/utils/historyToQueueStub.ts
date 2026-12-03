@@ -71,7 +71,6 @@ export function historyToQueueStub(
     explicitContent: false,
     playCount: 0,
     language: fields.language,
-    hasLyrics: false,
     lyricsId: null,
     lyrics: null,
     url: "",

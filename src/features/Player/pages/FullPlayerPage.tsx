@@ -21,6 +21,7 @@ import { useRouter } from "expo-router";
 import {
   ListMusic,
   LogOut,
+  MicVocal,
   Pause,
   Play,
   Repeat,
@@ -30,7 +31,9 @@ import {
   Users,
 } from "@tamagui/lucide-icons";
 import { XStack, YStack } from "tamagui";
+import Animated, { FadeIn } from "react-native-reanimated";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
+import { useDismissOnBack } from "src/hooks/useDismissOnBack";
 import ScreenHeader from "src/components/ScreenHeader";
 import CircularButton from "src/components/CircularButton";
 import MyText from "src/components/MyText";
@@ -46,6 +49,7 @@ import { formatMillisToClock } from "../utils/formatPlaybackTime";
 import { getQueueSourceLabel, hasNext, hasQueue } from "../utils/queueHelpers";
 import ArtworkProgressRing from "../components/ArtworkProgressRing";
 import UpNextSheet from "../components/UpNextSheet";
+import LyricsPanel from "../components/LyricsPanel";
 import FavoriteButton from "src/features/favorites/components/FavoriteButton";
 import DownloadButton from "src/features/Downloads/components/DownloadButton";
 import ListenerCountBadge from "src/features/NearbySession/components/ListenerCountBadge";
@@ -62,6 +66,7 @@ import {
 } from "../utils/ghostControlStyle";
 
 const ART_RING_STROKE = moderateScale(3);
+const VIEW_SWAP_FADE = FadeIn.duration(200);
 
 function SimpleLineProgressBar({
   progress,
@@ -357,6 +362,10 @@ export default function FullPlayerPage() {
   const hasExitedRef = useRef(false);
   const [isSeekInProgress, setIsSeekInProgress] = useState(false);
   const [isUpNextOpen, setIsUpNextOpen] = useState(false);
+  const [showLyrics, setShowLyrics] = useState(false);
+
+  // Android back hides lyrics before it leaves the player.
+  useDismissOnBack(showLyrics, () => setShowLyrics(false));
 
   const activeTrack = usePlayerStore((s) => s.activeTrack);
   const isPlaying = usePlayerStore((s) => s.isPlaying);
@@ -505,6 +514,16 @@ export default function FullPlayerPage() {
     setIsUpNextOpen(true);
   }, []);
 
+  const onToggleLyrics = useCallback(() => {
+    setShowLyrics((v) => !v);
+  }, []);
+
+  // Skipping to a song known to have no lyrics brings the artwork back.
+  const activeHasLyrics = activeTrack?.hasLyrics;
+  useEffect(() => {
+    if (activeHasLyrics === false) setShowLyrics(false);
+  }, [activeHasLyrics]);
+
   if (!activeTrack) {
     return (
       <PlayerPlaceholder
@@ -538,6 +557,13 @@ export default function FullPlayerPage() {
     durationMillis > 0 ? durationMillis : activeTrack.durationSec * 1000;
 
   const showMainFabSpinner = isPlaybackLoading || isSeekInProgress;
+
+  const lyricsUnavailable = activeTrack.hasLyrics === false;
+  const lyricsColor = lyricsUnavailable
+    ? muted
+    : showLyrics
+      ? accent
+      : onSurface;
 
   return (
     <YStack flex={1} bg={themeColors.dark.background}>
@@ -595,40 +621,60 @@ export default function FullPlayerPage() {
             </MyText>
           </YStack>
 
-          <ArtworkProgressRing
-            size={artSize}
-            strokeWidth={ART_RING_STROKE}
-            progress={progress}
-            artworkUrl={activeTrack.artworkUrl}
-          />
+          {showLyrics ? (
+            <Animated.View
+              key="lyrics"
+              entering={VIEW_SWAP_FADE}
+              style={{ flex: 1, alignSelf: "stretch", minHeight: 0 }}
+            >
+              <LyricsPanel track={activeTrack} />
+            </Animated.View>
+          ) : (
+            <Animated.View
+              key="artwork"
+              entering={VIEW_SWAP_FADE}
+              style={{
+                alignSelf: "stretch",
+                alignItems: "center",
+                gap: verticalScale(14),
+              }}
+            >
+              <ArtworkProgressRing
+                size={artSize}
+                strokeWidth={ART_RING_STROKE}
+                progress={progress}
+                artworkUrl={activeTrack.artworkUrl}
+              />
 
-          <YStack
-            gap={scale(0)}
-            px={scale(4)}
-            style={{ alignSelf: "stretch" as const }}
-          >
-            <MyText
-              fontSize={moderateScale(30)}
-              weight="700"
-              color={themeColors.dark.onSurface}
-              textAlign="center"
-              numberOfLines={1}
-              ellipsizeMode="tail"
-            >
-              {activeTrack.title}
-            </MyText>
-            <MyText
-              fontSize={moderateScale(16)}
-              weight="500"
-              color={themeColors.dark.textMuted}
-              textAlign="center"
-              numberOfLines={1}
-              ellipsizeMode="tail"
-              mt={scale(3)}
-            >
-              {activeTrack.artist}
-            </MyText>
-          </YStack>
+              <YStack
+                gap={scale(0)}
+                px={scale(4)}
+                style={{ alignSelf: "stretch" as const }}
+              >
+                <MyText
+                  fontSize={moderateScale(30)}
+                  weight="700"
+                  color={themeColors.dark.onSurface}
+                  textAlign="center"
+                  numberOfLines={1}
+                  ellipsizeMode="tail"
+                >
+                  {activeTrack.title}
+                </MyText>
+                <MyText
+                  fontSize={moderateScale(16)}
+                  weight="500"
+                  color={themeColors.dark.textMuted}
+                  textAlign="center"
+                  numberOfLines={1}
+                  ellipsizeMode="tail"
+                  mt={scale(3)}
+                >
+                  {activeTrack.artist}
+                </MyText>
+              </YStack>
+            </Animated.View>
+          )}
 
           <YStack
             gap={verticalScale(6)}
@@ -848,6 +894,42 @@ export default function FullPlayerPage() {
               items="center"
               justify="flex-end"
             >
+              <Pressable
+                disabled={lyricsUnavailable}
+                onPress={lyricsUnavailable ? undefined : onToggleLyrics}
+                accessibilityRole="button"
+                accessibilityLabel={
+                  lyricsUnavailable
+                    ? "No lyrics for this song"
+                    : showLyrics
+                      ? "Hide lyrics"
+                      : "Show lyrics"
+                }
+                accessibilityState={{
+                  disabled: lyricsUnavailable,
+                  selected: showLyrics,
+                }}
+                android_ripple={
+                  lyricsUnavailable ? undefined : playerRippleLight
+                }
+                style={({ pressed }: PressableStateCallbackType) => ({
+                  opacity: lyricsUnavailable ? 0.35 : pressed ? 0.85 : 1,
+                })}
+              >
+                <XStack gap={scale(10)} items="center">
+                  <MyText
+                    fontSize={moderateScale(14)}
+                    weight="700"
+                    color={lyricsColor}
+                    numberOfLines={1}
+                  >
+                    Lyrics
+                  </MyText>
+                  <View style={ghostControlStyle(false)}>
+                    <MicVocal size={moderateScale(20)} color={lyricsColor} />
+                  </View>
+                </XStack>
+              </Pressable>
               <DownloadButton track={activeTrack} />
             </XStack>
           </XStack>

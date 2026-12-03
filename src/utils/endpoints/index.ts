@@ -13,6 +13,7 @@ export const endpoints = {
     item: (id: string) => `/songs/${encodeURIComponent(id)}`,
     suggestions: (id: string) =>
       `/songs/${encodeURIComponent(id)}/suggestions`,
+    lyrics: (id: string) => `/songs/${encodeURIComponent(id)}/lyrics`,
   },
   auth: {
     register: "/auth/register",
