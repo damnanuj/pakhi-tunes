@@ -21,5 +21,6 @@ export function mapArtistSongToTrack(song: ArtistSong): ActiveTrack | null {
     durationSec: song.duration,
     albumName: decodeHtmlEntities(song.album.name),
     label: song.label,
+    hasLyrics: song.hasLyrics,
   };
 }

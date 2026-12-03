@@ -60,7 +60,8 @@ export interface ArtistSong {
   explicitContent: boolean;
   playCount: number;
   language: string;
-  hasLyrics: boolean;
+  /** From the catalog. undefined = unknown (song rebuilt locally from a stub). */
+  hasLyrics?: boolean;
   lyricsId: string | null;
   lyrics: string | null;
   url: string;

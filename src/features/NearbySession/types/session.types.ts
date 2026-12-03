@@ -204,7 +204,6 @@ export function sessionQueueTrackToArtistSong(
     explicitContent: false,
     playCount: 0,
     language: "",
-    hasLyrics: false,
     lyricsId: null,
     lyrics: null,
     url: "",

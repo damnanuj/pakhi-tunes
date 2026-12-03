@@ -10,6 +10,8 @@ export type ActiveTrack = {
   durationSec: number;
   albumName?: string;
   label?: string;
+  /** false = no lyrics; undefined = unknown, so lyrics stay openable. */
+  hasLyrics?: boolean;
 };
 
 export type NewReleasesQueueScope = "explore" | "home" | "all";

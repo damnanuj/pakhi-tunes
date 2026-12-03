@@ -97,7 +97,7 @@ function artistSongFromActiveTrack(track: ActiveTrack): ArtistSong {
     explicitContent: false,
     playCount: 0,
     language: "",
-    hasLyrics: false,
+    hasLyrics: track.hasLyrics,
     lyricsId: null,
     lyrics: null,
     url: "",
