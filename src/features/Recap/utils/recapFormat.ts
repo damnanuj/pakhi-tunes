@@ -7,6 +7,23 @@ export function formatCount(n: number): string {
   return `${rest},${last3}`;
 }
 
+const MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
+
+/** ISO date -> "14 Feb 2026" (local time). Empty string if invalid. */
+export function formatRecapDate(iso: string): string {
+  const d = new Date(iso);
+  if (Number.isNaN(d.getTime())) return "";
+  return `${d.getDate()} ${MONTHS[d.getMonth()]} ${d.getFullYear()}`;
+}
+
+/** Cheeky line for how many times the most-replayed song was played. */
+export function getReplayLine(playCount: number): string {
+  if (playCount < 10) return "A healthy crush 💛";
+  if (playCount < 30) return "Okay, you really like this one 🎧";
+  if (playCount < 75) return "This is a lot. We noticed 👀";
+  return "Are you okay? 😅";
+}
+
 export type MinutesComparison = {
   /** Short stat chip, e.g. "72 hours". */
   chip: string;

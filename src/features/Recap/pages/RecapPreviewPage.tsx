@@ -1,4 +1,4 @@
-import { useState, type ReactNode } from "react";
+import { useCallback, useMemo, useState, type ReactNode } from "react";
 import { Pressable, StyleSheet, View } from "react-native";
 import { StatusBar } from "expo-status-bar";
 import { useRouter } from "expo-router";
@@ -6,16 +6,23 @@ import { X } from "@tamagui/lucide-icons";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import themeColors from "src/utils/theme/colors";
 import { moderateScale } from "src/utils/functions/dimensions";
+import { appToast } from "src/components/toast/appToastHelpers";
 import IntroSlide from "../slides/IntroSlide";
 import MinutesSlide from "../slides/MinutesSlide";
+import FirstSongSlide from "../slides/FirstSongSlide";
+import TopArtistSlide from "../slides/TopArtistSlide";
+import TopSongsSlide from "../slides/TopSongsSlide";
+import ReplaySlide from "../slides/ReplaySlide";
+import DiscoverySlide from "../slides/DiscoverySlide";
+import PersonalitySlide from "../slides/PersonalitySlide";
+import FinaleSlide, { FINALE_ACTIONS_HEIGHT } from "../slides/FinaleSlide";
 import { RECAP_MOCK } from "../mock/recapMock";
+import { getPersonality } from "../utils/recapPersonality";
 
-const SLIDES: (() => ReactNode)[] = [
-  () => (
-    <IntroSlide firstName={RECAP_MOCK.firstName} year={RECAP_MOCK.year} />
-  ),
-  () => <MinutesSlide totalMinutes={RECAP_MOCK.totalMinutes} />,
-];
+type SlideActions = {
+  onShare: () => void;
+  onReplay: () => void;
+};
 
 /**
  * Temporary dev page for building recap slides with mock data.
@@ -29,9 +36,71 @@ export default function RecapPreviewPage() {
   const [index, setIndex] = useState(0);
   const [replayKey, setReplayKey] = useState(0);
 
-  const go = (delta: number) => {
-    setIndex((i) => Math.min(SLIDES.length - 1, Math.max(0, i + delta)));
-    setReplayKey((k) => k + 1);
+  const data = RECAP_MOCK;
+  const personality = useMemo(() => getPersonality(data), [data]);
+
+  const slides = useMemo<((a: SlideActions) => ReactNode)[]>(
+    () => [
+      () => <IntroSlide firstName={data.firstName} year={data.year} />,
+      () => <MinutesSlide totalMinutes={data.totalMinutes} />,
+      () => (
+        <FirstSongSlide
+          title={data.firstSong.title}
+          artist={data.firstSong.artist}
+          artworkUrl={data.firstSong.artworkUrl}
+          firstPlayedAt={data.firstSong.firstPlayedAt}
+        />
+      ),
+      () => <TopArtistSlide artists={data.topArtists} />,
+      () => <TopSongsSlide songs={data.topSongs} />,
+      () => (
+        <ReplaySlide
+          title={data.mostReplayed.title}
+          artist={data.mostReplayed.artist}
+          artworkUrl={data.mostReplayed.artworkUrl}
+          playCount={data.mostReplayed.playCount}
+        />
+      ),
+      () => (
+        <DiscoverySlide
+          uniqueSongs={data.uniqueSongs}
+          uniqueArtists={data.uniqueArtists}
+          languages={data.languages}
+        />
+      ),
+      () => <PersonalitySlide personality={personality} />,
+      (a) => (
+        <FinaleSlide
+          year={data.year}
+          totalMinutes={data.totalMinutes}
+          topArtist={data.topArtists[0]?.name}
+          topSong={data.topSongs[0]?.title}
+          personalityName={personality.name}
+          personalityEmoji={personality.emoji}
+          onShare={a.onShare}
+          onReplay={a.onReplay}
+        />
+      ),
+    ],
+    [data, personality]
+  );
+
+  const isLast = index === slides.length - 1;
+
+  const go = useCallback(
+    (delta: number) => {
+      setIndex((i) => Math.min(slides.length - 1, Math.max(0, i + delta)));
+      setReplayKey((k) => k + 1);
+    },
+    [slides.length]
+  );
+
+  const actions: SlideActions = {
+    onShare: () => appToast.info("Sharing is coming soon 👀"),
+    onReplay: () => {
+      setIndex(0);
+      setReplayKey((k) => k + 1);
+    },
   };
 
   return (
@@ -39,11 +108,17 @@ export default function RecapPreviewPage() {
       <StatusBar style="light" />
 
       <View key={`${index}-${replayKey}`} style={StyleSheet.absoluteFill}>
-        {SLIDES[index]()}
+        {slides[index](actions)}
       </View>
 
-      {/* Tap zones: left third = back, rest = next. */}
-      <View style={[StyleSheet.absoluteFill, styles.tapRow]}>
+      {/* Tap zones: left third = back, rest = next. On the last slide they
+          stop above the action buttons so Share / Replay stay tappable. */}
+      <View
+        style={[
+          styles.tapRow,
+          { bottom: isLast ? FINALE_ACTIONS_HEIGHT : 0 },
+        ]}
+      >
         <Pressable
           style={{ flex: 1 }}
           onPress={() => go(-1)}
@@ -60,13 +135,10 @@ export default function RecapPreviewPage() {
 
       {/* Progress segments, like stories. */}
       <View style={[styles.progressRow, { top: insets.top + 8 }]}>
-        {SLIDES.map((_, i) => (
+        {slides.map((_, i) => (
           <View
             key={i}
-            style={[
-              styles.segment,
-              { opacity: i <= index ? 1 : 0.25 },
-            ]}
+            style={[styles.segment, { opacity: i <= index ? 1 : 0.25 }]}
           />
         ))}
       </View>
@@ -90,6 +162,10 @@ const styles = StyleSheet.create({
     backgroundColor: themeColors.dark.background,
   },
   tapRow: {
+    position: "absolute",
+    top: 0,
+    left: 0,
+    right: 0,
     flexDirection: "row",
   },
   progressRow: {

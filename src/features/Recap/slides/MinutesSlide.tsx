@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo } from "react";
 import { StyleSheet, View, useWindowDimensions } from "react-native";
 import Animated, {
   Easing,
@@ -16,6 +16,9 @@ import MyText from "src/components/MyText";
 import themeColors from "src/utils/theme/colors";
 import { moderateScale } from "src/utils/functions/dimensions";
 import { formatCount, getMinutesComparison } from "../utils/recapFormat";
+import { useCountUp } from "../components/useCountUp";
+import SlideLabel from "../components/SlideLabel";
+import StatChip from "../components/StatChip";
 
 const ACCENT = themeColors.dark.accent;
 const BG = themeColors.dark.background;
@@ -27,33 +30,6 @@ const BAR_COUNT = 18;
 type MinutesSlideProps = {
   totalMinutes: number;
 };
-
-/** Counts 0 -> target with an ease-out, so it slows down near the end. */
-function useCountUp(target: number, delayMs: number, durationMs: number) {
-  const [value, setValue] = useState(0);
-
-  useEffect(() => {
-    let raf = 0;
-    let start = 0;
-    const timer = setTimeout(() => {
-      const tick = (now: number) => {
-        if (!start) start = now;
-        const t = Math.min(1, (now - start) / durationMs);
-        const eased = 1 - Math.pow(1 - t, 3);
-        setValue(Math.round(target * eased));
-        if (t < 1) raf = requestAnimationFrame(tick);
-      };
-      raf = requestAnimationFrame(tick);
-    }, delayMs);
-
-    return () => {
-      clearTimeout(timer);
-      cancelAnimationFrame(raf);
-    };
-  }, [target, delayMs, durationMs]);
-
-  return value;
-}
 
 /** One bar of the equalizer at the bottom, bouncing at its own pace. */
 function EqBar({ index, maxHeight }: { index: number; maxHeight: number }) {
@@ -98,17 +74,7 @@ export default function MinutesSlide({ totalMinutes }: MinutesSlideProps) {
   return (
     <View style={styles.root}>
       <View style={styles.content}>
-        <Animated.View entering={FadeInDown.duration(500)}>
-          <MyText
-            weight="700"
-            fontSize={moderateScale(14)}
-            color={themeColors.dark.textMuted}
-            textAlign="center"
-            style={{ letterSpacing: moderateScale(2), textTransform: "uppercase" }}
-          >
-            This year you listened for
-          </MyText>
-        </Animated.View>
+        <SlideLabel>This year you listened for</SlideLabel>
 
         <View style={styles.center}>
           <Animated.View entering={FadeIn.delay(COUNT_DELAY_MS - 200).duration(400)}>
@@ -143,15 +109,9 @@ export default function MinutesSlide({ totalMinutes }: MinutesSlideProps) {
             entering={FadeInUp.delay(COUNT_DELAY_MS + COUNT_DURATION_MS - 200)
               .springify()
               .damping(14)}
-            style={styles.chip}
+            style={styles.chipWrap}
           >
-            <MyText
-              weight="800"
-              fontSize={moderateScale(14)}
-              color={themeColors.dark.onAccent}
-            >
-              {comparison.chip}
-            </MyText>
+            <StatChip label={comparison.chip} />
           </Animated.View>
 
           <Animated.View
@@ -196,12 +156,8 @@ const styles = StyleSheet.create({
   center: {
     alignItems: "center",
   },
-  chip: {
+  chipWrap: {
     marginTop: 18,
-    paddingHorizontal: 16,
-    paddingVertical: 7,
-    borderRadius: 999,
-    backgroundColor: ACCENT,
   },
   eqRow: {
     flexDirection: "row",
