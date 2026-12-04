@@ -1,5 +1,5 @@
 import { useEffect } from "react";
-import { StyleSheet, View, useWindowDimensions } from "react-native";
+import { StyleSheet, View } from "react-native";
 import Animated, {
   Easing,
   FadeIn,
@@ -14,11 +14,13 @@ import { Repeat } from "@tamagui/lucide-icons";
 import MyText from "src/components/MyText";
 import themeColors from "src/utils/theme/colors";
 import { moderateScale } from "src/utils/functions/dimensions";
+import SlideScaffold from "../components/SlideScaffold";
+import { useSlideMetrics } from "../hooks/useSlideMetrics";
 import ArtworkTile from "../components/ArtworkTile";
-import GlowOrb from "../components/GlowOrb";
 import SlideLabel from "../components/SlideLabel";
-import { useCountUp } from "../components/useCountUp";
-import { formatCount, getReplayLine } from "../utils/recapFormat";
+import { useCountUp } from "../hooks/useCountUp";
+import { getReplayLine } from "../utils/recapCopy";
+import { formatCount } from "../utils/recapFormat";
 
 const COUNT_DELAY_MS = 700;
 const COUNT_DURATION_MS = 1500;
@@ -63,8 +65,8 @@ export default function ReplaySlide({
   artworkUrl,
   playCount,
 }: ReplaySlideProps) {
-  const { width, height } = useWindowDimensions();
-  const short = Math.min(width, height);
+  const metrics = useSlideMetrics();
+  const { height, short } = metrics;
   const artSize = Math.min(short * 0.42, 200);
   const ringSize = artSize + 36;
   const countFontSize = Math.min(short * 0.26, 140);
@@ -73,131 +75,109 @@ export default function ReplaySlide({
   const counted = useCountUp(playCount, COUNT_DELAY_MS, COUNT_DURATION_MS);
 
   return (
-    <View style={styles.root}>
-      <GlowOrb
-        size={short * 0.7}
-        top={height * 0.55}
-        left={-short * 0.2}
-        opacity={0.08}
-      />
+    <SlideScaffold glows={[{ size: short * 0.7, top: height * 0.55, left: -short * 0.2, opacity: 0.08 }]} paddingBottom={64}>
+      <SlideLabel>On repeat</SlideLabel>
 
-      <View style={styles.content}>
-        <SlideLabel>On repeat</SlideLabel>
-
-        <View style={styles.center}>
-          <View
-            style={[styles.artWrap, { width: ringSize, height: ringSize }]}
-          >
-            <SpinningArc size={ringSize} />
-            <Animated.View entering={ZoomIn.delay(200).springify().damping(13)}>
-              <ArtworkTile
-                uri={artworkUrl}
-                title={title}
-                size={artSize}
-                round
-              />
-            </Animated.View>
-            <Animated.View
-              entering={ZoomIn.delay(600).springify()}
-              style={[
-                styles.badge,
-                {
-                  width: badgeSize,
-                  height: badgeSize,
-                  borderRadius: badgeSize / 2,
-                },
-              ]}
-            >
-              <Repeat
-                size={moderateScale(22)}
-                color={themeColors.dark.onAccent}
-              />
-            </Animated.View>
-          </View>
-
-          <Animated.View
-            entering={FadeIn.delay(COUNT_DELAY_MS - 150).duration(300)}
-          >
-            <MyText
-              weight="900"
-              fontSize={countFontSize}
-              color={themeColors.dark.accent}
-              textAlign="center"
-              style={{
-                lineHeight: countFontSize * 1.1,
-                includeFontPadding: false,
-                fontVariant: ["tabular-nums"],
-                marginTop: 12,
-              }}
-            >
-              {formatCount(counted)}×
-            </MyText>
+      <View style={styles.center}>
+        <View
+          style={[styles.artWrap, { width: ringSize, height: ringSize }]}
+        >
+          <SpinningArc size={ringSize} />
+          <Animated.View entering={ZoomIn.delay(200).springify().damping(13)}>
+            <ArtworkTile
+              uri={artworkUrl}
+              title={title}
+              size={artSize}
+              round
+            />
           </Animated.View>
-
           <Animated.View
-            entering={FadeInDown.delay(COUNT_DELAY_MS + 400).duration(500)}
+            entering={ZoomIn.delay(600).springify()}
+            style={[
+              styles.badge,
+              {
+                width: badgeSize,
+                height: badgeSize,
+                borderRadius: badgeSize / 2,
+              },
+            ]}
           >
-            <MyText
-              weight="700"
-              fontSize={moderateScale(18)}
-              color={themeColors.dark.onSurface}
-              textAlign="center"
-              style={{ maxWidth: short * 0.85 }}
-            >
-              You played{" "}
-              <MyText
-                weight="900"
-                fontSize={moderateScale(18)}
-                color={themeColors.dark.accent}
-              >
-                {title}
-              </MyText>{" "}
-              {playCount} times
-            </MyText>
-            <MyText
-              weight="500"
-              fontSize={moderateScale(14)}
-              color={themeColors.dark.textMuted}
-              textAlign="center"
-              numberOfLines={1}
-              style={{ marginTop: 4 }}
-            >
-              {artist}
-            </MyText>
+            <Repeat
+              size={moderateScale(22)}
+              color={themeColors.dark.onAccent}
+            />
           </Animated.View>
         </View>
 
         <Animated.View
-          entering={FadeIn.delay(COUNT_DELAY_MS + COUNT_DURATION_MS).duration(600)}
+          entering={FadeIn.delay(COUNT_DELAY_MS - 150).duration(300)}
         >
           <MyText
-            weight="800"
-            fontSize={moderateScale(20)}
+            weight="900"
+            fontSize={countFontSize}
+            color={themeColors.dark.accent}
+            textAlign="center"
+            style={{
+              lineHeight: countFontSize * 1.1,
+              includeFontPadding: false,
+              fontVariant: ["tabular-nums"],
+              marginTop: 12,
+            }}
+          >
+            {formatCount(counted)}×
+          </MyText>
+        </Animated.View>
+
+        <Animated.View
+          entering={FadeInDown.delay(COUNT_DELAY_MS + 400).duration(500)}
+        >
+          <MyText
+            weight="700"
+            fontSize={moderateScale(18)}
             color={themeColors.dark.onSurface}
             textAlign="center"
+            style={{ maxWidth: short * 0.85 }}
           >
-            {getReplayLine(playCount)}
+            You played{" "}
+            <MyText
+              weight="900"
+              fontSize={moderateScale(18)}
+              color={themeColors.dark.accent}
+            >
+              {title}
+            </MyText>{" "}
+            {playCount} times
+          </MyText>
+          <MyText
+            weight="500"
+            fontSize={moderateScale(14)}
+            color={themeColors.dark.textMuted}
+            textAlign="center"
+            numberOfLines={1}
+            style={{ marginTop: 4 }}
+          >
+            {artist}
           </MyText>
         </Animated.View>
       </View>
-    </View>
+
+      <Animated.View
+        entering={FadeIn.delay(COUNT_DELAY_MS + COUNT_DURATION_MS).duration(600)}
+      >
+        <MyText
+          weight="800"
+          fontSize={moderateScale(20)}
+          color={themeColors.dark.onSurface}
+          textAlign="center"
+        >
+          {getReplayLine(playCount)}
+        </MyText>
+      </Animated.View>
+    </SlideScaffold>
   );
 }
 
 const styles = StyleSheet.create({
-  root: {
-    flex: 1,
-    backgroundColor: themeColors.dark.background,
-    overflow: "hidden",
-  },
-  content: {
-    flex: 1,
-    justifyContent: "space-between",
-    alignItems: "center",
-    paddingHorizontal: 24,
-    paddingTop: 96,
-    paddingBottom: 64,
-  },
   center: {
     alignItems: "center",
   },

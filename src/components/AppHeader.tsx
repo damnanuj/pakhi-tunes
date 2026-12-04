@@ -10,8 +10,7 @@ import themeColors from "src/utils/theme/colors";
 import MyText from "src/components/MyText";
 import CircularButton from "src/components/CircularButton";
 import ScreenHeader from "src/components/ScreenHeader";
-import { useRecapAvailability } from "src/features/Recap/hooks/useRecapAvailability";
-import { trackRecapEvent } from "src/features/Recap/services/recapAnalytics";
+import { trackRecapEvent, useRecapAvailability } from "src/features/Recap";
 
 const PAKHI_BIRD_ICON = require("../../assets/images/pakhi-bird-icon.png");
 const BRAND_ICON_SIZE = moderateScale(40);

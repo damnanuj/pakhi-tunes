@@ -6,10 +6,9 @@ import themeColors from "src/utils/theme/colors";
 import { moderateScale } from "src/utils/functions/dimensions";
 import GlassCard from "../components/GlassCard";
 import GlowOrb from "../components/GlowOrb";
+import { FINALE_ACTIONS_HEIGHT } from "./constants";
 import { formatCount } from "../utils/recapFormat";
 
-/** Height reserved at the bottom for the action buttons. */
-export const FINALE_ACTIONS_HEIGHT = 120;
 
 type FinaleSlideProps = {
   year: number;

@@ -43,7 +43,7 @@ import { NearbySessionProvider } from "src/features/NearbySession";
 import { NetworkProvider } from "src/contexts/NetworkContext";
 import { AppConfigProvider } from "src/features/AppConfig";
 import { useNetworkQuerySync } from "src/hooks/useNetworkQuerySync";
-import RecapPromoGate from "src/features/Recap/components/RecapPromoGate";
+import { RecapPromoGate } from "src/features/Recap";
 
 export { ErrorBoundary } from "expo-router";
 

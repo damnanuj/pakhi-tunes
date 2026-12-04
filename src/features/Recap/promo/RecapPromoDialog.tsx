@@ -11,7 +11,7 @@ import {
 import { useDismissOnBack } from "src/hooks/useDismissOnBack";
 import themeColors from "src/utils/theme/colors";
 import { moderateScale, scale } from "src/utils/functions/dimensions";
-import SpinningVinyl from "./SpinningVinyl";
+import SpinningVinyl from "../components/SpinningVinyl";
 
 const PAKHI_BIRD_ICON = require("../../../../assets/images/pakhi-bird-icon.png");
 const CARD_MAX_WIDTH = 340;

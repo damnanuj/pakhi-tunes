@@ -1,4 +1,4 @@
-import { useAppConfig } from "src/features/AppConfig/hooks/useAppConfig";
+import { useAppConfig } from "src/features/AppConfig";
 import { useAuth } from "src/features/auth/hooks/useAuth";
 
 /**

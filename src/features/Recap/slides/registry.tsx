@@ -1,16 +1,17 @@
 import type { ReactNode } from "react";
-import IntroSlide from "../slides/IntroSlide";
-import MinutesSlide from "../slides/MinutesSlide";
-import FirstSongSlide from "../slides/FirstSongSlide";
-import TopArtistSlide from "../slides/TopArtistSlide";
-import TopSongsSlide from "../slides/TopSongsSlide";
-import ReplaySlide from "../slides/ReplaySlide";
-import DiscoverySlide from "../slides/DiscoverySlide";
-import PersonalitySlide from "../slides/PersonalitySlide";
-import FinaleSlide from "../slides/FinaleSlide";
-import JustGotHereSlide from "../slides/JustGotHereSlide";
+import IntroSlide from "./IntroSlide";
+import MinutesSlide from "./MinutesSlide";
+import FirstSongSlide from "./FirstSongSlide";
+import TopArtistSlide from "./TopArtistSlide";
+import TopSongsSlide from "./TopSongsSlide";
+import ReplaySlide from "./ReplaySlide";
+import DiscoverySlide from "./DiscoverySlide";
+import PersonalitySlide from "./PersonalitySlide";
+import FinaleSlide from "./FinaleSlide";
+import JustGotHereSlide from "./JustGotHereSlide";
 import type { RecapData } from "../types/recap.types";
-import { getPersonality } from "./recapPersonality";
+import { FINALE_ACTIONS_HEIGHT } from "./constants";
+import { getPersonality } from "../utils/recapPersonality";
 
 export type SlideActions = {
   onReplay: () => void;
@@ -19,8 +20,8 @@ export type SlideActions = {
 export type RecapSlide = {
   key: string;
   render: (actions: SlideActions) => ReactNode;
-  /** The slide draws its own buttons along the bottom edge. */
-  hasActions?: boolean;
+  /** Space at the bottom kept free of story tap zones (for the slide's own buttons). */
+  bottomInset?: number;
 };
 
 /**
@@ -122,7 +123,7 @@ export function buildRecapSlides(data: RecapData): RecapSlide[] {
     },
     {
       key: "finale",
-      hasActions: true,
+      bottomInset: FINALE_ACTIONS_HEIGHT,
       render: (actions) => (
         <FinaleSlide
           year={data.year}

@@ -1,4 +1,4 @@
-import { StyleSheet, View, useWindowDimensions } from "react-native";
+import { StyleSheet, View } from "react-native";
 import Animated, {
   FadeIn,
   FadeInRight,
@@ -7,9 +7,10 @@ import Animated, {
 import MyText from "src/components/MyText";
 import themeColors from "src/utils/theme/colors";
 import { moderateScale } from "src/utils/functions/dimensions";
+import SlideScaffold, { glowPair } from "../components/SlideScaffold";
+import { useSlideMetrics } from "../hooks/useSlideMetrics";
 import ArtworkTile from "../components/ArtworkTile";
 import GlassCard from "../components/GlassCard";
-import GlowOrb from "../components/GlowOrb";
 import SlideLabel from "../components/SlideLabel";
 import { formatCount } from "../utils/recapFormat";
 import type { RecapSong } from "../types/recap.types";
@@ -125,77 +126,47 @@ function SongRow({
 }
 
 export default function TopSongsSlide({ songs }: TopSongsSlideProps) {
-  const { width, height } = useWindowDimensions();
-  const short = Math.min(width, height);
+  const metrics = useSlideMetrics();
+  const { width } = metrics;
   const listWidth = Math.min(width - 40, 520);
   const topArt = Math.min(short * 0.2, 96);
   const rowArt = Math.min(short * 0.12, 56);
 
   const [first, ...others] = songs.slice(0, 5);
-  if (!first) return <View style={styles.root} />;
+  if (!first) return <SlideScaffold />;
 
   return (
-    <View style={styles.root}>
-      {/* Faint glows behind the list so the frosted rows read. */}
-      <GlowOrb
-        size={short * 0.7}
-        top={height * 0.42}
-        left={-short * 0.25}
-        opacity={0.09}
-      />
-      <GlowOrb
-        size={short * 0.6}
-        top={height * 0.6}
-        left={width - short * 0.4}
-        opacity={0.07}
-        delay={1200}
-      />
+    <SlideScaffold glows={glowPair(metrics, [0.42, 0.6])} paddingHorizontal={20}>
+      <SlideLabel>Your 2026 soundtrack</SlideLabel>
 
-      <View style={styles.content}>
-        <SlideLabel>Your 2026 soundtrack</SlideLabel>
-
-        <View style={[styles.list, { width: listWidth }]}>
-          <TopCard song={first} artSize={topArt} />
-          {others.map((song, i) => (
-            <SongRow
-              key={song.songId}
-              song={song}
-              rank={i + 2}
-              artSize={rowArt}
-              delay={650 + i * 130}
-            />
-          ))}
-        </View>
-
-        <Animated.View entering={FadeIn.delay(1500).duration(600)}>
-          <MyText
-            weight="700"
-            fontSize={moderateScale(18)}
-            color={themeColors.dark.onSurface}
-            textAlign="center"
-          >
-            #1 didn't stand a chance. 🏆
-          </MyText>
-        </Animated.View>
+      <View style={[styles.list, { width: listWidth }]}>
+        <TopCard song={first} artSize={topArt} />
+        {others.map((song, i) => (
+          <SongRow
+            key={song.songId}
+            song={song}
+            rank={i + 2}
+            artSize={rowArt}
+            delay={650 + i * 130}
+          />
+        ))}
       </View>
-    </View>
+
+      <Animated.View entering={FadeIn.delay(1500).duration(600)}>
+        <MyText
+          weight="700"
+          fontSize={moderateScale(18)}
+          color={themeColors.dark.onSurface}
+          textAlign="center"
+        >
+          #1 didn't stand a chance. 🏆
+        </MyText>
+      </Animated.View>
+    </SlideScaffold>
   );
 }
 
 const styles = StyleSheet.create({
-  root: {
-    flex: 1,
-    backgroundColor: themeColors.dark.background,
-    overflow: "hidden",
-  },
-  content: {
-    flex: 1,
-    justifyContent: "space-between",
-    alignItems: "center",
-    paddingHorizontal: 20,
-    paddingTop: 96,
-    paddingBottom: 56,
-  },
   list: {
     gap: 10,
   },

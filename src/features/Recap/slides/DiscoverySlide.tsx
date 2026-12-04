@@ -16,8 +16,9 @@ import { moderateScale } from "src/utils/functions/dimensions";
 import GlassCard from "../components/GlassCard";
 import GlowOrb from "../components/GlowOrb";
 import SlideLabel from "../components/SlideLabel";
-import { useCountUp } from "../components/useCountUp";
-import { formatCount, getDiscoveryLine } from "../utils/recapFormat";
+import { useCountUp } from "../hooks/useCountUp";
+import { getDiscoveryLine } from "../utils/recapCopy";
+import { formatCount } from "../utils/recapFormat";
 import type { RecapLanguage } from "../types/recap.types";
 
 const COUNT_DURATION_MS = 1500;

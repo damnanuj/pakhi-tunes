@@ -1,12 +1,7 @@
-import { useEffect, type ReactNode } from "react";
+import type { ReactNode } from "react";
 import { StyleSheet, View } from "react-native";
-import Animated, {
-  Easing,
-  useAnimatedStyle,
-  useSharedValue,
-  withRepeat,
-  withTiming,
-} from "react-native-reanimated";
+import Animated, { useAnimatedStyle } from "react-native-reanimated";
+import { useLoop } from "../hooks/useLoop";
 
 const GROOVES = [0.92, 0.8, 0.7];
 
@@ -21,14 +16,7 @@ export default function SpinningVinyl({
   children: ReactNode;
   durationMs?: number;
 }) {
-  const spin = useSharedValue(0);
-
-  useEffect(() => {
-    spin.value = withRepeat(
-      withTiming(360, { duration: durationMs, easing: Easing.linear }),
-      -1
-    );
-  }, [durationMs, spin]);
+  const spin = useLoop(durationMs, { to: 360 });
 
   const spinStyle = useAnimatedStyle(() => ({
     transform: [{ rotate: `${spin.value}deg` }],

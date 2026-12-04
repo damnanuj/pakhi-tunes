@@ -1,13 +1,9 @@
-import { useEffect } from "react";
-import Animated, {
-  Easing,
-  useAnimatedStyle,
-  useSharedValue,
-  withDelay,
-  withRepeat,
-  withTiming,
-} from "react-native-reanimated";
+import Animated, { Easing, useAnimatedStyle } from "react-native-reanimated";
 import themeColors from "src/utils/theme/colors";
+import { useLoop } from "../hooks/useLoop";
+
+const DRIFT_MS = 4200;
+const DRIFT_EASING = Easing.inOut(Easing.sin);
 
 type GlowOrbProps = {
   size: number;
@@ -25,18 +21,7 @@ export default function GlowOrb({
   opacity,
   delay = 0,
 }: GlowOrbProps) {
-  const t = useSharedValue(0);
-
-  useEffect(() => {
-    t.value = withDelay(
-      delay,
-      withRepeat(
-        withTiming(1, { duration: 4200, easing: Easing.inOut(Easing.sin) }),
-        -1,
-        true
-      )
-    );
-  }, [delay, t]);
+  const t = useLoop(DRIFT_MS, { delayMs: delay, easing: DRIFT_EASING, reverse: true });
 
   const style = useAnimatedStyle(() => ({
     transform: [{ translateY: -18 * t.value }, { scale: 1 + 0.12 * t.value }],

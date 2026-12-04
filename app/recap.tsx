@@ -1,3 +1,3 @@
-import RecapPage from "src/features/Recap/pages/RecapPage";
+import { RecapPage } from "src/features/Recap";
 
 export default RecapPage;

@@ -1,7 +1,7 @@
 import { useEffect, useState } from "react";
 import { InteractionManager } from "react-native";
 import { useRouter, useSegments } from "expo-router";
-import { useAppConfig } from "src/features/AppConfig/hooks/useAppConfig";
+import { useAppConfig } from "src/features/AppConfig";
 import { useRecapAvailability } from "../hooks/useRecapAvailability";
 import { useRecapViewed } from "../queries/recapQuery";
 import { trackRecapEvent } from "../services/recapAnalytics";
