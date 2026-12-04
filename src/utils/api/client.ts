@@ -27,7 +27,7 @@ const SILENT_RATE_LIMIT_PATHS: (string | RegExp)[] = [
   "/listening/report",
   "/guests/ping",
   "/sessions/nearby",
-  /\/recap\/\d+\/events/,
+  /\/recap\/\d+\/events\b/,
 ];
 
 const RATE_LIMIT_TOAST_COOLDOWN_MS = 4_000;
