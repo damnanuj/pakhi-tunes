@@ -1,14 +1,12 @@
-import { Pressable, StyleSheet, View, useWindowDimensions } from "react-native";
-import Animated, { FadeIn, FadeInUp, ZoomIn } from "react-native-reanimated";
-import { Repeat } from "@tamagui/lucide-icons";
+import Animated, { FadeIn, ZoomIn } from "react-native-reanimated";
 import MyText from "src/components/MyText";
 import themeColors from "src/utils/theme/colors";
 import { moderateScale } from "src/utils/functions/dimensions";
-import GlassCard from "../components/GlassCard";
-import GlowOrb from "../components/GlowOrb";
+import SlideScaffold from "../components/SlideScaffold";
+import { useSlideMetrics } from "../hooks/useSlideMetrics";
 import { FINALE_ACTIONS_HEIGHT } from "./constants";
-import { formatCount } from "../utils/recapFormat";
-
+import FinaleActions from "./parts/FinaleActions";
+import FinaleCard from "./parts/FinaleCard";
 
 type FinaleSlideProps = {
   year: number;
@@ -20,315 +18,41 @@ type FinaleSlideProps = {
   onReplay: () => void;
 };
 
-function Label({ children }: { children: string }) {
-  return (
-    <MyText
-      weight="700"
-      fontSize={moderateScale(10)}
-      color={themeColors.dark.textMuted}
-      style={{ letterSpacing: moderateScale(1.5), textTransform: "uppercase" }}
-    >
-      {children}
-    </MyText>
-  );
-}
-
-function GridStat({ label, value }: { label: string; value: string }) {
-  return (
-    <View style={styles.gridCell}>
-      <Label>{label}</Label>
-      <MyText
-        weight="800"
-        fontSize={moderateScale(16)}
-        color={themeColors.dark.onSurface}
-        numberOfLines={2}
-        style={{ marginTop: 4 }}
-      >
-        {value}
-      </MyText>
-    </View>
-  );
-}
-
-export default function FinaleSlide({
-  year,
-  totalMinutes,
-  topArtist,
-  topSong,
-  personalityName,
-  personalityEmoji,
-  onReplay,
-}: FinaleSlideProps) {
-  const { width, height } = useWindowDimensions();
-  const short = Math.min(width, height);
+export default function FinaleSlide({ onReplay, ...card }: FinaleSlideProps) {
+  const { width, height, short } = useSlideMetrics();
   const cardWidth = Math.min(short * 0.82, 360);
   const heroSize = Math.min(short * 0.14, 64);
 
   return (
-    <View style={styles.root}>
-      {/* Faint glows behind the card so the frosted glass reads. */}
-      <GlowOrb
-        size={short * 0.75}
-        top={height * 0.18}
-        left={-short * 0.25}
-        opacity={0.09}
-      />
-      <GlowOrb
-        size={short * 0.65}
-        top={height * 0.45}
-        left={width - short * 0.45}
-        opacity={0.07}
-        delay={1200}
-      />
-
-      <View style={styles.content}>
-        <Animated.View
-          entering={ZoomIn.delay(150).springify().damping(14)}
-          style={{ width: cardWidth }}
-        >
-          <GlassCard style={styles.card}>
-            {/* Header */}
-            <View style={styles.headerRow}>
-              <MyText
-                fontSize={moderateScale(20)}
-                color={themeColors.dark.accent}
-                style={{ fontFamily: "NeoNeon" }}
-              >
-                Pakhi Tunes
-              </MyText>
-              <View style={styles.recapTag}>
-                <MyText
-                  weight="800"
-                  fontSize={moderateScale(10)}
-                  color={themeColors.dark.onSurface}
-                  style={{ letterSpacing: moderateScale(1.5) }}
-                >
-                  RECAP
-                </MyText>
-              </View>
-            </View>
-
-            <MyText
-              weight="900"
-              fontSize={moderateScale(34)}
-              color={themeColors.dark.onSurface}
-              style={{ marginTop: 6, lineHeight: moderateScale(40) }}
-            >
-              My{" "}
-              <MyText
-                weight="900"
-                fontSize={moderateScale(34)}
-                color={themeColors.dark.accent}
-              >
-                {year}
-              </MyText>
-            </MyText>
-
-            <View style={styles.accentBar} />
-
-            {/* Hero stat */}
-            <MyText
-              weight="900"
-              fontSize={heroSize}
-              color={themeColors.dark.onSurface}
-              style={{
-                lineHeight: heroSize * 1.1,
-                includeFontPadding: false,
-                fontVariant: ["tabular-nums"],
-              }}
-            >
-              {formatCount(totalMinutes)}
-            </MyText>
-            <Label>Minutes listened</Label>
-
-            {/* Two-column stats */}
-            <View style={styles.grid}>
-              {topArtist ? <GridStat label="Top artist" value={topArtist} /> : null}
-              {topSong ? <GridStat label="Top song" value={topSong} /> : null}
-            </View>
-
-            {/* Listener type */}
-            <View style={styles.typeRow}>
-              <View style={styles.emojiBubble}>
-                <MyText fontSize={moderateScale(20)}>{personalityEmoji}</MyText>
-              </View>
-              <View style={{ flex: 1, minWidth: 0 }}>
-                <Label>Listener type</Label>
-                <MyText
-                  weight="800"
-                  fontSize={moderateScale(16)}
-                  color={themeColors.dark.onSurface}
-                  numberOfLines={1}
-                  style={{ marginTop: 2 }}
-                >
-                  {personalityName}
-                </MyText>
-              </View>
-            </View>
-
-            {/* Footer */}
-            <View style={styles.footer}>
-              <MyText
-                weight="700"
-                fontSize={moderateScale(12)}
-                color={themeColors.dark.textMuted}
-              >
-                ₹0 paid · 0 ads heard
-              </MyText>
-              <View style={styles.footerDot} />
-            </View>
-          </GlassCard>
-        </Animated.View>
-
-        <Animated.View entering={FadeIn.delay(900).duration(600)}>
-          <MyText
-            weight="800"
-            fontSize={moderateScale(18)}
-            color={themeColors.dark.onSurface}
-            textAlign="center"
-            style={{ marginTop: 24 }}
-          >
-            {year} sorted. Same time next year? 😏
-          </MyText>
-        </Animated.View>
-      </View>
-
+    // Faint glows behind the card so the frosted glass reads.
+    <SlideScaffold
+      glows={[
+        { size: short * 0.75, top: height * 0.18, left: -short * 0.25, opacity: 0.09 },
+        { size: short * 0.65, top: height * 0.45, left: width - short * 0.45, opacity: 0.07, delay: 1200 },
+      ]}
+      justify="center"
+      paddingTop={56}
+      paddingBottom={FINALE_ACTIONS_HEIGHT}
+      overlay={<FinaleActions onReplay={onReplay} />}
+    >
       <Animated.View
-        entering={FadeInUp.delay(1200).duration(500)}
-        style={[styles.actions, { height: FINALE_ACTIONS_HEIGHT }]}
+        entering={ZoomIn.delay(150).springify().damping(14)}
+        style={{ width: cardWidth }}
       >
-        <Pressable
-          onPress={onReplay}
-          accessibilityRole="button"
-          accessibilityLabel="Replay your recap"
-          style={({ pressed }) => [
-            styles.button,
-            styles.buttonGhost,
-            { opacity: pressed ? 0.7 : 1 },
-          ]}
-        >
-          <Repeat size={moderateScale(18)} color={themeColors.dark.onSurface} />
-          <MyText
-            weight="800"
-            fontSize={moderateScale(15)}
-            color={themeColors.dark.onSurface}
-          >
-            Replay
-          </MyText>
-        </Pressable>
+        <FinaleCard {...card} heroSize={heroSize} />
       </Animated.View>
-    </View>
+
+      <Animated.View entering={FadeIn.delay(900).duration(600)}>
+        <MyText
+          weight="800"
+          fontSize={moderateScale(18)}
+          color={themeColors.dark.onSurface}
+          textAlign="center"
+          style={{ marginTop: 24 }}
+        >
+          {card.year} sorted. Same time next year? 😏
+        </MyText>
+      </Animated.View>
+    </SlideScaffold>
   );
 }
-
-const styles = StyleSheet.create({
-  root: {
-    flex: 1,
-    backgroundColor: themeColors.dark.background,
-    overflow: "hidden",
-  },
-  content: {
-    flex: 1,
-    justifyContent: "center",
-    alignItems: "center",
-    paddingHorizontal: 24,
-    paddingTop: 56,
-    paddingBottom: FINALE_ACTIONS_HEIGHT,
-  },
-  card: {
-    borderRadius: 28,
-    paddingHorizontal: 22,
-    paddingTop: 20,
-    paddingBottom: 18,
-    overflow: "hidden",
-  },
-  headerRow: {
-    flexDirection: "row",
-    alignItems: "center",
-    justifyContent: "space-between",
-  },
-  recapTag: {
-    paddingHorizontal: 10,
-    paddingVertical: 4,
-    borderRadius: 999,
-    borderWidth: 1,
-    borderColor: "rgba(255,255,255,0.2)",
-  },
-  accentBar: {
-    width: 36,
-    height: 4,
-    borderRadius: 2,
-    backgroundColor: themeColors.dark.accent,
-    marginTop: 14,
-    marginBottom: 16,
-  },
-  grid: {
-    flexDirection: "row",
-    gap: 12,
-    marginTop: 18,
-    paddingTop: 16,
-    borderTopWidth: 1,
-    borderTopColor: "rgba(255,255,255,0.14)",
-  },
-  gridCell: {
-    flex: 1,
-    minWidth: 0,
-  },
-  typeRow: {
-    flexDirection: "row",
-    alignItems: "center",
-    gap: 12,
-    marginTop: 16,
-    padding: 12,
-    borderRadius: 16,
-    backgroundColor: "rgba(255,255,255,0.05)",
-  },
-  emojiBubble: {
-    width: 40,
-    height: 40,
-    alignItems: "center",
-    justifyContent: "center",
-  },
-  footer: {
-    flexDirection: "row",
-    alignItems: "center",
-    justifyContent: "space-between",
-    marginTop: 18,
-    paddingTop: 14,
-    borderTopWidth: 1,
-    borderTopColor: "rgba(255,255,255,0.14)",
-    borderStyle: "dashed",
-  },
-  footerDot: {
-    width: 8,
-    height: 8,
-    borderRadius: 4,
-    backgroundColor: themeColors.dark.accent,
-  },
-  actions: {
-    position: "absolute",
-    left: 0,
-    right: 0,
-    bottom: 0,
-    flexDirection: "row",
-    alignItems: "center",
-    justifyContent: "center",
-    gap: 12,
-    paddingHorizontal: 24,
-    paddingBottom: 24,
-  },
-  button: {
-    flexDirection: "row",
-    alignItems: "center",
-    justifyContent: "center",
-    gap: 8,
-    paddingHorizontal: 22,
-    paddingVertical: 13,
-    borderRadius: 999,
-    minWidth: 130,
-  },
-  buttonGhost: {
-    borderWidth: 1.5,
-    borderColor: themeColors.dark.borderSecondary,
-  },
-});
