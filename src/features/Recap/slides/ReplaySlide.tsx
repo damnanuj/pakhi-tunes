@@ -1,14 +1,9 @@
-import { useEffect } from "react";
 import { StyleSheet, View } from "react-native";
 import Animated, {
-  Easing,
   FadeIn,
   FadeInDown,
   ZoomIn,
   useAnimatedStyle,
-  useSharedValue,
-  withRepeat,
-  withTiming,
 } from "react-native-reanimated";
 import { Repeat } from "@tamagui/lucide-icons";
 import MyText from "src/components/MyText";
@@ -19,9 +14,11 @@ import { useSlideMetrics } from "../hooks/useSlideMetrics";
 import ArtworkTile from "../components/ArtworkTile";
 import SlideLabel from "../components/SlideLabel";
 import { useCountUp } from "../hooks/useCountUp";
+import { useLoop } from "../hooks/useLoop";
 import { getReplayLine } from "../utils/recapCopy";
 import { formatCount } from "../utils/recapFormat";
 
+const ARC_SPIN_MS = 2600;
 const COUNT_DELAY_MS = 700;
 const COUNT_DURATION_MS = 1500;
 
@@ -34,14 +31,7 @@ type ReplaySlideProps = {
 
 /** A yellow arc spinning around the artwork, like a repeat loop. */
 function SpinningArc({ size }: { size: number }) {
-  const r = useSharedValue(0);
-
-  useEffect(() => {
-    r.value = withRepeat(
-      withTiming(360, { duration: 2600, easing: Easing.linear }),
-      -1
-    );
-  }, [r]);
+  const r = useLoop(ARC_SPIN_MS, { to: 360 });
 
   const style = useAnimatedStyle(() => ({
     transform: [{ rotate: `${r.value}deg` }],

@@ -1,25 +1,19 @@
-import { useEffect, useMemo, type ReactNode } from "react";
-import { StyleSheet, View, useWindowDimensions } from "react-native";
-import Animated, {
-  Easing,
-  FadeIn,
-  FadeInDown,
-  useAnimatedStyle,
-  useSharedValue,
-  withDelay,
-  withTiming,
-} from "react-native-reanimated";
+import { useMemo, type ReactNode } from "react";
+import { StyleSheet, View } from "react-native";
+import Animated, { FadeIn, FadeInDown } from "react-native-reanimated";
 import { Compass, Music2, Users } from "@tamagui/lucide-icons";
 import MyText from "src/components/MyText";
 import themeColors from "src/utils/theme/colors";
 import { moderateScale } from "src/utils/functions/dimensions";
 import GlassCard from "../components/GlassCard";
-import GlowOrb from "../components/GlowOrb";
 import SlideLabel from "../components/SlideLabel";
+import SlideScaffold from "../components/SlideScaffold";
+import { useSlideMetrics } from "../hooks/useSlideMetrics";
 import { useCountUp } from "../hooks/useCountUp";
 import { getDiscoveryLine } from "../utils/recapCopy";
 import { formatCount } from "../utils/recapFormat";
 import type { RecapLanguage } from "../types/recap.types";
+import LanguagesCard from "./parts/LanguagesCard";
 
 const COUNT_DURATION_MS = 1500;
 const SONGS_DELAY_MS = 450;
@@ -94,70 +88,13 @@ function StatCard({
   );
 }
 
-function LanguageBar({
-  name,
-  share,
-  delay,
-  isTop,
-}: {
-  name: string;
-  share: number;
-  delay: number;
-  isTop: boolean;
-}) {
-  const fill = useSharedValue(0);
-
-  useEffect(() => {
-    fill.value = withDelay(
-      delay,
-      withTiming(share, { duration: 900, easing: Easing.out(Easing.cubic) })
-    );
-  }, [delay, fill, share]);
-
-  const fillStyle = useAnimatedStyle(() => ({
-    width: `${Math.max(3, fill.value * 100)}%`,
-  }));
-
-  return (
-    <View style={styles.barRow}>
-      <View style={styles.barLabels}>
-        <MyText
-          weight="800"
-          fontSize={moderateScale(14)}
-          color={themeColors.dark.onSurface}
-        >
-          {name}
-        </MyText>
-        <MyText
-          weight="800"
-          fontSize={moderateScale(14)}
-          color={isTop ? themeColors.dark.accent : themeColors.dark.onSurface}
-          style={{ fontVariant: ["tabular-nums"], opacity: isTop ? 1 : 0.6 }}
-        >
-          {Math.round(share * 100)}%
-        </MyText>
-      </View>
-      <View style={styles.barTrack}>
-        <Animated.View
-          style={[
-            styles.barFill,
-            isTop ? styles.barFillTop : styles.barFillRest,
-            fillStyle,
-          ]}
-        />
-      </View>
-    </View>
-  );
-}
-
 export default function DiscoverySlide({
   year,
   uniqueSongs,
   uniqueArtists,
   languages,
 }: DiscoverySlideProps) {
-  const { width, height } = useWindowDimensions();
-  const short = Math.min(width, height);
+  const { width, height, short } = useSlideMetrics();
   const contentWidth = Math.min(width - 40, 460);
   const counterFontSize = Math.min(short * 0.13, 64);
   const iconSize = moderateScale(20);
@@ -177,126 +114,86 @@ export default function DiscoverySlide({
   }, [languages]);
 
   return (
-    <View style={styles.root}>
-      <GlowOrb
-        size={short * 0.9}
-        top={height * 0.06}
-        left={-short * 0.3}
-        opacity={0.08}
-      />
-      <GlowOrb
-        size={short * 0.8}
-        top={height * 0.5}
-        left={width - short * 0.5}
-        opacity={0.06}
-        delay={1200}
-      />
+    <SlideScaffold
+      glows={[
+        { size: short * 0.9, top: height * 0.06, left: -short * 0.3, opacity: 0.08 },
+        { size: short * 0.8, top: height * 0.5, left: width - short * 0.5, opacity: 0.06, delay: 1200 },
+      ]}
+      paddingHorizontal={20}
+    >
+      <SlideLabel>You get around 😏</SlideLabel>
 
-      <View style={styles.content}>
-        <SlideLabel>You get around 😏</SlideLabel>
-
-        <View style={[styles.stack, { width: contentWidth }]}>
-          <View style={styles.statRow}>
-            <StatCard
-              icon={<Music2 size={iconSize} color={themeColors.dark.onAccent} />}
-              value={uniqueSongs}
-              label={uniqueSongs === 1 ? "song listened" : "songs listened"}
-              delay={SONGS_DELAY_MS}
-              fontSize={counterFontSize}
-              highlight
-            />
-            <StatCard
-              icon={<Users size={iconSize} color={themeColors.dark.onSurface} />}
-              value={uniqueArtists}
-              label={uniqueArtists === 1 ? "artist listened" : "artists listened"}
-              delay={ARTISTS_DELAY_MS}
-              fontSize={counterFontSize}
-              highlight={false}
-            />
-          </View>
-
-          <Animated.View entering={FadeInDown.delay(PACE_DELAY_MS).springify().damping(16)}>
-            <GlassCard style={styles.pacePill}>
-              <Compass size={moderateScale(18)} color={themeColors.dark.accent} />
-              <MyText
-                weight="800"
-                fontSize={moderateScale(15)}
-                color={themeColors.dark.onSurface}
-                style={{ flex: 1 }}
-              >
-                {paceLine}
-              </MyText>
-            </GlassCard>
-          </Animated.View>
-
-          {bars.length ? (
-            <Animated.View
-              entering={FadeInDown.delay(LANG_CARD_DELAY_MS).springify().damping(16)}
-            >
-              <GlassCard style={styles.langCard}>
-                <MyText
-                  weight="700"
-                  fontSize={moderateScale(11)}
-                  color={themeColors.dark.onSurface}
-                  style={{
-                    opacity: 0.6,
-                    letterSpacing: moderateScale(1.5),
-                    textTransform: "uppercase",
-                  }}
-                >
-                  Your languages
-                </MyText>
-                {bars.map((b, i) => (
-                  <LanguageBar
-                    key={b.name}
-                    name={b.name}
-                    share={b.share}
-                    delay={LANG_CARD_DELAY_MS + 300 + i * BAR_STAGGER_MS}
-                    isTop={i === 0}
-                  />
-                ))}
-              </GlassCard>
-            </Animated.View>
-          ) : null}
+      <View style={[styles.stack, { width: contentWidth }]}>
+        <View style={styles.statRow}>
+          <StatCard
+            icon={<Music2 size={iconSize} color={themeColors.dark.onAccent} />}
+            value={uniqueSongs}
+            label={uniqueSongs === 1 ? "song listened" : "songs listened"}
+            delay={SONGS_DELAY_MS}
+            fontSize={counterFontSize}
+            highlight
+          />
+          <StatCard
+            icon={<Users size={iconSize} color={themeColors.dark.onSurface} />}
+            value={uniqueArtists}
+            label={uniqueArtists === 1 ? "artist listened" : "artists listened"}
+            delay={ARTISTS_DELAY_MS}
+            fontSize={counterFontSize}
+            highlight={false}
+          />
         </View>
+
+        <Animated.View entering={FadeInDown.delay(PACE_DELAY_MS).springify().damping(16)}>
+          <GlassCard style={styles.pacePill}>
+            <Compass size={moderateScale(18)} color={themeColors.dark.accent} />
+            <MyText
+              weight="800"
+              fontSize={moderateScale(15)}
+              color={themeColors.dark.onSurface}
+              style={{ flex: 1 }}
+            >
+              {paceLine}
+            </MyText>
+          </GlassCard>
+        </Animated.View>
 
         {bars.length ? (
           <Animated.View
-            entering={FadeIn.delay(
-              LANG_CARD_DELAY_MS + 300 + bars.length * BAR_STAGGER_MS + 700
-            ).duration(600)}
+            entering={FadeInDown.delay(LANG_CARD_DELAY_MS).springify().damping(16)}
           >
-            <MyText
-              weight="800"
-              fontSize={moderateScale(18)}
-              color={themeColors.dark.onSurface}
-              textAlign="center"
-            >
-              {bars[0].name} ran your year 🔥
-            </MyText>
+            <LanguagesCard
+              bars={bars}
+              startDelayMs={LANG_CARD_DELAY_MS + 300}
+              staggerMs={BAR_STAGGER_MS}
+            />
           </Animated.View>
-        ) : (
-          <View />
-        )}
+        ) : null}
       </View>
-    </View>
+
+      {bars.length ? (
+        <Animated.View
+          entering={FadeIn.delay(
+            LANG_CARD_DELAY_MS + 300 + bars.length * BAR_STAGGER_MS + 700
+          ).duration(600)}
+        >
+          <MyText
+            weight="800"
+            fontSize={moderateScale(18)}
+            color={themeColors.dark.onSurface}
+            textAlign="center"
+          >
+            {bars[0].name} ran your year 🔥
+          </MyText>
+        </Animated.View>
+      ) : (
+        // Keeps the space-between layout when there is no language line.
+        <View />
+      )}
+    </SlideScaffold>
   );
 }
 
 const styles = StyleSheet.create({
-  root: {
-    flex: 1,
-    backgroundColor: themeColors.dark.background,
-    overflow: "hidden",
-  },
-  content: {
-    flex: 1,
-    justifyContent: "space-between",
-    alignItems: "center",
-    paddingHorizontal: 20,
-    paddingTop: 96,
-    paddingBottom: 56,
-  },
   stack: {
     gap: 14,
   },
@@ -332,34 +229,5 @@ const styles = StyleSheet.create({
     paddingHorizontal: 18,
     paddingVertical: 14,
     borderRadius: 999,
-  },
-  langCard: {
-    padding: 18,
-    gap: 14,
-  },
-  barRow: {
-    gap: 6,
-  },
-  barLabels: {
-    flexDirection: "row",
-    justifyContent: "space-between",
-    alignItems: "baseline",
-  },
-  barTrack: {
-    height: 8,
-    borderRadius: 4,
-    backgroundColor: "rgba(255,255,255,0.1)",
-    overflow: "hidden",
-  },
-  barFill: {
-    height: "100%",
-    borderRadius: 4,
-  },
-  barFillTop: {
-    backgroundColor: themeColors.dark.accent,
-  },
-  barFillRest: {
-    backgroundColor: themeColors.dark.onSurface,
-    opacity: 0.5,
   },
 });

@@ -1,5 +1,5 @@
 import { useEffect } from "react";
-import { Image, StyleSheet, View, useWindowDimensions } from "react-native";
+import { StyleSheet, View } from "react-native";
 import Animated, {
   FadeIn,
   FadeInDown,
@@ -11,13 +11,13 @@ import Animated, {
   withTiming,
 } from "react-native-reanimated";
 import MyText from "src/components/MyText";
-import GlowOrb from "../components/GlowOrb";
 import themeColors from "src/utils/theme/colors";
 import { moderateScale } from "src/utils/functions/dimensions";
+import BrandLockup from "../components/BrandLockup";
+import SlideScaffold, { glowPair } from "../components/SlideScaffold";
+import { useSlideMetrics } from "../hooks/useSlideMetrics";
 
 const ACCENT = themeColors.dark.accent;
-const BG = themeColors.dark.background;
-const PAKHI_BIRD_ICON = require("../../../../assets/images/pakhi-bird-icon.png");
 
 type IntroSlideProps = {
   firstName: string;
@@ -92,129 +92,83 @@ function PulseHint() {
 }
 
 export default function IntroSlide({ firstName, year }: IntroSlideProps) {
-  const { width, height } = useWindowDimensions();
-  const short = Math.min(width, height);
+  const metrics = useSlideMetrics();
+  const { short } = metrics;
   const yearFontSize = Math.min(short * 0.32, 180);
   const digits = String(year).split("");
 
   return (
-    <View style={styles.root}>
-      {/* Faint background glows. */}
-      <GlowOrb
-        size={short * 0.7}
-        top={height * 0.5}
-        left={-short * 0.25}
-        opacity={0.08}
-      />
-      <GlowOrb
-        size={short * 0.6}
-        top={height * 0.58}
-        left={width - short * 0.4}
-        opacity={0.06}
-        delay={1200}
-      />
+    // Faint background glows.
+    <SlideScaffold glows={glowPair(metrics, [0.5, 0.58], [0.08, 0.06])} paddingTop={72}>
+      <Animated.View entering={FadeIn.duration(500)}>
+        <BrandLockup iconSize={34} fontSize={28} />
+      </Animated.View>
 
-      <View style={styles.content}>
-        <Animated.View entering={FadeIn.duration(500)} style={styles.brandRow}>
-          <Image
-            source={PAKHI_BIRD_ICON}
-            style={{ width: moderateScale(34), height: moderateScale(34) }}
-            resizeMode="contain"
-            accessibilityIgnoresInvertColors
-          />
+      <View style={styles.center}>
+        <Animated.View entering={FadeInDown.delay(100).duration(500)}>
           <MyText
-            color={ACCENT}
-            fontSize={moderateScale(28)}
-            style={{ fontFamily: "NeoNeon" }}
+            weight="700"
+            fontSize={moderateScale(15)}
+            color={themeColors.dark.textMuted}
+            textAlign="center"
+            style={{ marginBottom: 14 }}
           >
-            Pakhi Tunes
+            Fresh out the oven: your {year} Recap 🍞
           </MyText>
         </Animated.View>
 
-        <View style={styles.center}>
-          <Animated.View entering={FadeInDown.delay(100).duration(500)}>
-            <MyText
-              weight="700"
-              fontSize={moderateScale(15)}
-              color={themeColors.dark.textMuted}
-              textAlign="center"
-              style={{ marginBottom: 14 }}
-            >
-              Fresh out the oven: your {year} Recap 🍞
-            </MyText>
-          </Animated.View>
+        <Animated.View entering={FadeInDown.delay(350).duration(500)}>
+          <MyText
+            weight="800"
+            fontSize={moderateScale(26)}
+            color={themeColors.dark.onSurface}
+            textAlign="center"
+          >
+            Hey {firstName} 👋
+          </MyText>
+        </Animated.View>
 
-          <Animated.View entering={FadeInDown.delay(350).duration(500)}>
-            <MyText
-              weight="800"
-              fontSize={moderateScale(26)}
-              color={themeColors.dark.onSurface}
-              textAlign="center"
-            >
-              Hey {firstName} 👋
-            </MyText>
-          </Animated.View>
-
-          <View style={styles.yearRow}>
-            {digits.map((d, i) => (
-              <YearDigit
-                key={`${d}-${i}`}
-                digit={d}
-                index={i}
-                fontSize={yearFontSize}
-              />
-            ))}
-          </View>
-
-          <Animated.View entering={FadeInDown.delay(950).duration(500)}>
-            <MyText
-              weight="800"
-              fontSize={moderateScale(22)}
-              color={themeColors.dark.onSurface}
-              textAlign="center"
-            >
-              Your year, on repeat.
-            </MyText>
-          </Animated.View>
-
-          <Animated.View entering={FadeIn.delay(1350).duration(600)}>
-            <MyText
-              weight="600"
-              fontSize={moderateScale(14)}
-              color={themeColors.dark.textMuted}
-              textAlign="center"
-              style={{ marginTop: moderateScale(10) }}
-            >
-              No ads were harmed in the making. 😌
-            </MyText>
-          </Animated.View>
+        <View style={styles.yearRow}>
+          {digits.map((d, i) => (
+            <YearDigit
+              key={`${d}-${i}`}
+              digit={d}
+              index={i}
+              fontSize={yearFontSize}
+            />
+          ))}
         </View>
 
-        <PulseHint />
+        <Animated.View entering={FadeInDown.delay(950).duration(500)}>
+          <MyText
+            weight="800"
+            fontSize={moderateScale(22)}
+            color={themeColors.dark.onSurface}
+            textAlign="center"
+          >
+            Your year, on repeat.
+          </MyText>
+        </Animated.View>
+
+        <Animated.View entering={FadeIn.delay(1350).duration(600)}>
+          <MyText
+            weight="600"
+            fontSize={moderateScale(14)}
+            color={themeColors.dark.textMuted}
+            textAlign="center"
+            style={{ marginTop: moderateScale(10) }}
+          >
+            No ads were harmed in the making. 😌
+          </MyText>
+        </Animated.View>
       </View>
-    </View>
+
+      <PulseHint />
+    </SlideScaffold>
   );
 }
 
 const styles = StyleSheet.create({
-  root: {
-    flex: 1,
-    backgroundColor: BG,
-    overflow: "hidden",
-  },
-  content: {
-    flex: 1,
-    justifyContent: "space-between",
-    alignItems: "center",
-    paddingHorizontal: 24,
-    paddingTop: 72,
-    paddingBottom: 56,
-  },
-  brandRow: {
-    flexDirection: "row",
-    alignItems: "center",
-    gap: 8,
-  },
   center: {
     alignItems: "center",
   },

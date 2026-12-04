@@ -12,7 +12,7 @@ import { useSlideMetrics } from "../hooks/useSlideMetrics";
 import ArtworkTile from "../components/ArtworkTile";
 import GlassCard from "../components/GlassCard";
 import SlideLabel from "../components/SlideLabel";
-import { formatCount } from "../utils/recapFormat";
+import { formatMinutes } from "../utils/recapFormat";
 import type { RecapSong } from "../types/recap.types";
 
 type TopSong = RecapSong & { minutes: number };
@@ -62,7 +62,7 @@ function TopCard({ song, artSize }: { song: TopSong; artSize: number }) {
           color={themeColors.dark.onAccent}
           style={{ marginTop: 4 }}
         >
-          {formatCount(song.minutes)} min
+          {formatMinutes(song.minutes)}
         </MyText>
       </View>
     </Animated.View>
@@ -118,7 +118,7 @@ function SongRow({
           color={themeColors.dark.onSurface}
           style={{ opacity: 0.65 }}
         >
-          {formatCount(song.minutes)} min
+          {formatMinutes(song.minutes)}
         </MyText>
       </GlassCard>
     </Animated.View>
@@ -127,7 +127,7 @@ function SongRow({
 
 export default function TopSongsSlide({ songs }: TopSongsSlideProps) {
   const metrics = useSlideMetrics();
-  const { width } = metrics;
+  const { width, short } = metrics;
   const listWidth = Math.min(width - 40, 520);
   const topArt = Math.min(short * 0.2, 96);
   const rowArt = Math.min(short * 0.12, 56);
