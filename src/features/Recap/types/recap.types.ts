@@ -44,3 +44,9 @@ export type RecapResponse = {
   error: Record<string, unknown>;
   isSuccess: boolean;
 };
+
+export type RecapViewedResponse = {
+  data: { viewed: boolean };
+  error: Record<string, unknown>;
+  isSuccess: boolean;
+};

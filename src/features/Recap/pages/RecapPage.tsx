@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useState, type ReactNode } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { ActivityIndicator, Pressable, StyleSheet, View } from "react-native";
 import { StatusBar } from "expo-status-bar";
 import { useRouter } from "expo-router";
@@ -21,10 +21,10 @@ import { useConnectionErrorProps } from "src/hooks/useConnectionErrorProps";
 import themeColors from "src/utils/theme/colors";
 import { moderateScale } from "src/utils/functions/dimensions";
 import { FINALE_ACTIONS_HEIGHT } from "../slides/FinaleSlide";
-import { useRecap } from "../queries/recapQuery";
+import { useMarkRecapViewed, useRecap } from "../queries/recapQuery";
+import { useRecapAvailability } from "../hooks/useRecapAvailability";
 import { buildRecapSlides, type SlideActions } from "../utils/buildRecapSlides";
 
-const RECAP_YEAR = new Date().getFullYear();
 const SLIDE_DURATION_MS = 5000;
 
 /** One story segment: full when passed, filling while current, empty ahead. */
@@ -55,18 +55,29 @@ function ProgressSegment({
 export default function RecapPage() {
   const router = useRouter();
   const insets = useSafeAreaInsets();
-  const { user, isAuthenticated, isHydrated } = useAuth();
+  const { isAuthenticated, isHydrated } = useAuth();
   const { isOffline } = useNetwork();
+  const { available, year, userId } = useRecapAvailability();
   const { data, isPending, isError, refetch, isFetching } = useRecap(
-    RECAP_YEAR,
-    isAuthenticated ? user?.id : undefined
+    available ? year : null,
+    userId
   );
+  const { mutate: markViewed } = useMarkRecapViewed(year, userId);
   const errorProps = useConnectionErrorProps({ isOffline, refetch, isFetching });
 
   const [index, setIndex] = useState(0);
   const [replayKey, setReplayKey] = useState(0);
 
   const slides = useMemo(() => (data ? buildRecapSlides(data) : []), [data]);
+
+  // Opening the recap counts as viewed, which stops the launch popup.
+  const markedRef = useRef(false);
+  useEffect(() => {
+    if (data && !markedRef.current) {
+      markedRef.current = true;
+      markViewed();
+    }
+  }, [data, markViewed]);
   const slide = slides[index];
 
   const go = useCallback(
@@ -136,7 +147,7 @@ export default function RecapPage() {
   );
 
   let body: ReactNode;
-  if (!isHydrated || (isAuthenticated && isPending && !isError)) {
+  if (!isHydrated || (available && isPending && !isError)) {
     body = (
       <View style={styles.centered}>
         <ActivityIndicator color={themeColors.dark.accent} size="large" />
@@ -159,7 +170,7 @@ export default function RecapPage() {
           color={themeColors.dark.onSurface}
           textAlign="center"
         >
-          Your {RECAP_YEAR} recap is waiting 👀
+          Your {year ?? "year-end"} recap is waiting 👀
         </MyText>
         <MyText
           weight="600"
@@ -187,6 +198,27 @@ export default function RecapPage() {
             Sign in
           </MyText>
         </Pressable>
+      </View>
+    );
+  } else if (!available) {
+    body = (
+      <View style={styles.centered}>
+        <MyText
+          weight="900"
+          fontSize={moderateScale(24)}
+          color={themeColors.dark.onSurface}
+          textAlign="center"
+        >
+          Recap isn't open right now 🎧
+        </MyText>
+        <MyText
+          weight="600"
+          fontSize={moderateScale(15)}
+          color={themeColors.dark.textMuted}
+          textAlign="center"
+        >
+          Keep listening. Your next one is already brewing.
+        </MyText>
       </View>
     );
   } else if (isError || !slide) {
