@@ -72,7 +72,6 @@ export default function RecapPromoGate() {
 
   return (
     <RecapPromoDialog
-      open
       year={year}
       onView={() => {
         if (!dismiss()) return;

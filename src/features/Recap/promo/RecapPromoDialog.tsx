@@ -12,8 +12,8 @@ import { useDismissOnBack } from "src/hooks/useDismissOnBack";
 import themeColors from "src/utils/theme/colors";
 import { moderateScale, scale } from "src/utils/functions/dimensions";
 import SpinningVinyl from "../components/SpinningVinyl";
+import { PAKHI_BIRD_ICON } from "../constants/assets";
 
-const PAKHI_BIRD_ICON = require("../../../../assets/images/pakhi-bird-icon.png");
 const CARD_MAX_WIDTH = 340;
 const SLEEVE_PADDING_TOP = 28;
 const KICKER_HEIGHT = 16;
@@ -22,7 +22,6 @@ const SLEEVE_PADDING_X = 24;
 const YEAR_TO_VINYL_GAP = 12;
 
 type RecapPromoDialogProps = {
-  open: boolean;
   year: number;
   onView: () => void;
   onLater: () => void;
@@ -31,18 +30,15 @@ type RecapPromoDialogProps = {
 /**
  * Launch popup announcing the year's recap, styled as a record sleeve with
  * a spinning vinyl beside the year. Opens with the same AlertDialog
- * motion as the app's other dialogs.
+ * motion as the app's other dialogs. Mount it only while it should show.
  */
 export default function RecapPromoDialog({
-  open,
   year,
   onView,
   onLater,
 }: RecapPromoDialogProps) {
   const { width } = useWindowDimensions();
-  useDismissOnBack(open, onLater);
-
-  if (!open) return null;
+  useDismissOnBack(true, onLater);
 
   const cardWidth = Math.min(width * 0.9, scale(CARD_MAX_WIDTH));
   const vinylSize = cardWidth * 0.42;
@@ -53,7 +49,7 @@ export default function RecapPromoDialog({
   const vinylTop = yearCentre - vinylSize / 2;
 
   return (
-    <AlertDialog open={open} onOpenChange={(next) => !next && onLater()}>
+    <AlertDialog open onOpenChange={(next) => !next && onLater()}>
       <AlertDialog.Portal>
         <AlertDialog.Overlay
           key="overlay"
