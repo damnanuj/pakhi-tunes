@@ -22,19 +22,21 @@ const apiClient = axios.create({
  * Background calls that fire on a timer or on playback events. A 429 here must
  * never show a toast over the player; the next normal call will recover.
  */
-const SILENT_RATE_LIMIT_PATHS = [
+const SILENT_RATE_LIMIT_PATHS: (string | RegExp)[] = [
   "/presence/",
   "/listening/report",
   "/guests/ping",
   "/sessions/nearby",
-  "/events",
+  /\/recap\/\d+\/events/,
 ];
 
 const RATE_LIMIT_TOAST_COOLDOWN_MS = 4_000;
 let lastRateLimitToastAt = 0;
 
 function isSilentRateLimitUrl(url: string) {
-  return SILENT_RATE_LIMIT_PATHS.some((path) => url.includes(path));
+  return SILENT_RATE_LIMIT_PATHS.some((path) =>
+    typeof path === "string" ? url.includes(path) : path.test(url)
+  );
 }
 
 apiClient.interceptors.request.use((config) => {
