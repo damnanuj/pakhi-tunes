@@ -1,25 +1,14 @@
-import { useEffect } from "react";
 import { StyleSheet, View, useWindowDimensions } from "react-native";
-import Animated, {
-  Easing,
-  FadeIn,
-  FadeInDown,
-  FadeInLeft,
-  useAnimatedStyle,
-  useSharedValue,
-  withRepeat,
-  withTiming,
-} from "react-native-reanimated";
+import Animated, { FadeIn, FadeInDown, FadeInLeft } from "react-native-reanimated";
 import MyText from "src/components/MyText";
 import themeColors from "src/utils/theme/colors";
 import { moderateScale } from "src/utils/functions/dimensions";
 import ArtworkTile from "../components/ArtworkTile";
 import GlowOrb from "../components/GlowOrb";
 import SlideLabel from "../components/SlideLabel";
+import SpinningVinyl from "../components/SpinningVinyl";
 import StatChip from "../components/StatChip";
 import { formatRecapDate } from "../utils/recapFormat";
-
-const GROOVES = [0.92, 0.8, 0.7];
 
 type FirstSongSlideProps = {
   title: string;
@@ -27,57 +16,6 @@ type FirstSongSlideProps = {
   artworkUrl: string;
   firstPlayedAt: string;
 };
-
-/** A vinyl record that spins forever, with the artwork as its centre label. */
-function Vinyl({
-  size,
-  title,
-  artworkUrl,
-}: {
-  size: number;
-  title: string;
-  artworkUrl: string;
-}) {
-  const spin = useSharedValue(0);
-
-  useEffect(() => {
-    spin.value = withRepeat(
-      withTiming(360, { duration: 7000, easing: Easing.linear }),
-      -1
-    );
-  }, [spin]);
-
-  const spinStyle = useAnimatedStyle(() => ({
-    transform: [{ rotate: `${spin.value}deg` }],
-  }));
-
-  const labelSize = size * 0.6;
-
-  return (
-    <Animated.View
-      style={[
-        styles.disc,
-        { width: size, height: size, borderRadius: size / 2 },
-        spinStyle,
-      ]}
-    >
-      {GROOVES.map((g) => (
-        <View
-          key={g}
-          style={[
-            styles.groove,
-            {
-              width: size * g,
-              height: size * g,
-              borderRadius: (size * g) / 2,
-            },
-          ]}
-        />
-      ))}
-      <ArtworkTile uri={artworkUrl} title={title} size={labelSize} round />
-    </Animated.View>
-  );
-}
 
 export default function FirstSongSlide({
   title,
@@ -106,7 +44,9 @@ export default function FirstSongSlide({
           <Animated.View
             entering={FadeInLeft.delay(200).springify().damping(16)}
           >
-            <Vinyl size={discSize} title={title} artworkUrl={artworkUrl} />
+            <SpinningVinyl size={discSize}>
+              <ArtworkTile uri={artworkUrl} title={title} size={discSize * 0.6} round />
+            </SpinningVinyl>
           </Animated.View>
 
           <Animated.View
@@ -174,18 +114,6 @@ const styles = StyleSheet.create({
   },
   center: {
     alignItems: "center",
-  },
-  disc: {
-    backgroundColor: "#0d0d0d",
-    alignItems: "center",
-    justifyContent: "center",
-    borderWidth: 2,
-    borderColor: "#262626",
-  },
-  groove: {
-    position: "absolute",
-    borderWidth: 1,
-    borderColor: "rgba(255,255,255,0.07)",
   },
   titleBlock: {
     marginTop: 28,
