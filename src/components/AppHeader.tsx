@@ -11,6 +11,7 @@ import MyText from "src/components/MyText";
 import CircularButton from "src/components/CircularButton";
 import ScreenHeader from "src/components/ScreenHeader";
 import { useRecapAvailability } from "src/features/Recap/hooks/useRecapAvailability";
+import { trackRecapEvent } from "src/features/Recap/services/recapAnalytics";
 
 const PAKHI_BIRD_ICON = require("../../assets/images/pakhi-bird-icon.png");
 const BRAND_ICON_SIZE = moderateScale(40);
@@ -22,7 +23,7 @@ const BRAND_ICON_SIZE = moderateScale(40);
  */
 export default function AppHeader() {
   const router = useRouter();
-  const { available: recapAvailable } = useRecapAvailability();
+  const { available: recapAvailable, year: recapYear } = useRecapAvailability();
 
   return (
     <ScreenHeader
@@ -50,7 +51,10 @@ export default function AppHeader() {
         <XStack gap={scale(10)} items="center">
           {recapAvailable ? (
             <CircularButton
-              onPress={() => router.push("/recap")}
+              onPress={() => {
+                trackRecapEvent(recapYear, "header_opened");
+                router.push("/recap");
+              }}
               accessibilityLabel="Your recap"
             >
               <Sparkles

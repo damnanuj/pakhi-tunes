@@ -27,6 +27,7 @@ const SILENT_RATE_LIMIT_PATHS = [
   "/listening/report",
   "/guests/ping",
   "/sessions/nearby",
+  "/events",
 ];
 
 const RATE_LIMIT_TOAST_COOLDOWN_MS = 4_000;

@@ -23,6 +23,7 @@ import { moderateScale } from "src/utils/functions/dimensions";
 import { FINALE_ACTIONS_HEIGHT } from "../slides/FinaleSlide";
 import { useMarkRecapViewed, useRecap } from "../queries/recapQuery";
 import { useRecapAvailability } from "../hooks/useRecapAvailability";
+import { trackRecapEvent } from "../services/recapAnalytics";
 import { buildRecapSlides, type SlideActions } from "../utils/buildRecapSlides";
 
 const SLIDE_DURATION_MS = 5000;
@@ -76,9 +77,30 @@ export default function RecapPage() {
     if (data && !markedRef.current) {
       markedRef.current = true;
       markViewed();
+      trackRecapEvent(year, "recap_loaded");
     }
-  }, [data, markViewed]);
+  }, [data, markViewed, year]);
   const slide = slides[index];
+
+  // Furthest slide reached, sent once when the recap closes (not per slide).
+  const maxSlideRef = useRef(0);
+  const progressInfoRef = useRef({ year, total: 0 });
+  progressInfoRef.current = { year, total: slides.length };
+  useEffect(() => {
+    maxSlideRef.current = Math.max(maxSlideRef.current, index);
+  }, [index]);
+  useEffect(
+    () => () => {
+      const { year: y, total } = progressInfoRef.current;
+      if (markedRef.current && total > 0) {
+        trackRecapEvent(y, "progress", {
+          slide: Math.min(maxSlideRef.current + 1, total),
+          total,
+        });
+      }
+    },
+    []
+  );
 
   const go = useCallback(
     (delta: number) => {
@@ -127,11 +149,12 @@ export default function RecapPage() {
   const actions: SlideActions = useMemo(
     () => ({
       onReplay: () => {
+        trackRecapEvent(year, "replay_clicked");
         setIndex(0);
         setReplayKey((k) => k + 1);
       },
     }),
-    []
+    [year]
   );
 
   const closeButton = (
