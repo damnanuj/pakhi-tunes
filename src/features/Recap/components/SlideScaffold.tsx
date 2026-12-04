@@ -4,7 +4,7 @@ import themeColors from "src/utils/theme/colors";
 import GlowOrb from "./GlowOrb";
 import type { SlideMetrics } from "../hooks/useSlideMetrics";
 
-export type GlowSpec = {
+type GlowSpec = {
   size: number;
   top: number;
   left: number;

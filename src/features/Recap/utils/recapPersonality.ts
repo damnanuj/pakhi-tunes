@@ -1,7 +1,7 @@
 import type { RecapData } from "../types/recap.types";
 import { formatCount } from "./recapFormat";
 
-export type PersonalityKey =
+type PersonalityKey =
   | "repeatOffender"
   | "loyalOne"
   | "languageHopper"

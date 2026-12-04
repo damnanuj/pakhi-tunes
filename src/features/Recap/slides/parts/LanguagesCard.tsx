@@ -12,7 +12,7 @@ import themeColors from "src/utils/theme/colors";
 import { moderateScale } from "src/utils/functions/dimensions";
 import GlassCard from "../../components/GlassCard";
 
-export type LanguageShare = { name: string; share: number };
+type LanguageShare = { name: string; share: number };
 
 /** One language: name and share on top, a bar that grows to its share. */
 function LanguageBar({ name, share, delay, isTop }: LanguageShare & { delay: number; isTop: boolean }) {

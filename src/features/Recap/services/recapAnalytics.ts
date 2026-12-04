@@ -1,7 +1,7 @@
 import apiClient from "src/utils/api/client";
 import { endpoints } from "src/utils/endpoints";
 
-export type RecapEventType =
+type RecapEventType =
   | "popup_shown"
   | "play_clicked"
   | "later_clicked"

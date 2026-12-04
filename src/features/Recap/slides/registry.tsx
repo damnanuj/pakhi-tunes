@@ -17,7 +17,7 @@ export type SlideActions = {
   onReplay: () => void;
 };
 
-export type RecapSlide = {
+type RecapSlide = {
   key: string;
   render: (actions: SlideActions) => ReactNode;
   /** Space at the bottom kept free of story tap zones (for the slide's own buttons). */
