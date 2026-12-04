@@ -15,6 +15,11 @@ import SpinningVinyl from "./SpinningVinyl";
 
 const PAKHI_BIRD_ICON = require("../../../../assets/images/pakhi-bird-icon.png");
 const CARD_MAX_WIDTH = 340;
+const SLEEVE_PADDING_TOP = 28;
+const KICKER_HEIGHT = 16;
+const KICKER_TO_YEAR = 12;
+const SLEEVE_PADDING_X = 24;
+const YEAR_TO_VINYL_GAP = 12;
 
 type RecapPromoDialogProps = {
   open: boolean;
@@ -25,7 +30,7 @@ type RecapPromoDialogProps = {
 
 /**
  * Launch popup announcing the year's recap, styled as a record sleeve with
- * the vinyl sliding out of the right edge. Opens with the same AlertDialog
+ * a spinning vinyl beside the year. Opens with the same AlertDialog
  * motion as the app's other dialogs.
  */
 export default function RecapPromoDialog({
@@ -40,8 +45,12 @@ export default function RecapPromoDialog({
   if (!open) return null;
 
   const cardWidth = Math.min(width * 0.9, scale(CARD_MAX_WIDTH));
-  const vinylSize = cardWidth * 0.62;
-  const yearSize = Math.min(cardWidth * 0.26, 92);
+  const vinylSize = cardWidth * 0.42;
+  const yearSize = Math.min(cardWidth * 0.25, 90);
+  const yearText = String(year);
+  // Centre the record beside the stacked year.
+  const yearCentre = SLEEVE_PADDING_TOP + KICKER_HEIGHT + KICKER_TO_YEAR + yearSize;
+  const vinylTop = yearCentre - vinylSize / 2;
 
   return (
     <AlertDialog open={open} onOpenChange={(next) => !next && onLater()}>
@@ -64,12 +73,17 @@ export default function RecapPromoDialog({
           borderWidth={0}
         >
           <View style={styles.sleeve}>
-            {/* The record, half out of the sleeve on the right. */}
+            {/* The record, fully inside the card beside the year. */}
             <View
               pointerEvents="none"
               style={[
                 styles.vinylSlot,
-                { width: vinylSize, height: vinylSize, right: -vinylSize * 0.46 },
+                {
+                  width: vinylSize,
+                  height: vinylSize,
+                  right: SLEEVE_PADDING_X,
+                  top: vinylTop,
+                },
               ]}
             >
               <SpinningVinyl size={vinylSize} durationMs={6000}>
@@ -93,55 +107,67 @@ export default function RecapPromoDialog({
               </SpinningVinyl>
             </View>
 
-            {/* Top block stays left of the record so nothing runs under it. */}
-            <View style={{ paddingRight: vinylSize * 0.5 }}>
-              <View style={styles.kickerRow}>
-                <View style={styles.liveDot} />
-                <MyText
-                  weight="800"
-                  fontSize={moderateScale(11)}
-                  color={themeColors.dark.onSurface}
-                  style={styles.kicker}
-                >
-                  Just dropped · Side A
-                </MyText>
-            </View>
-
+            {/* Full width above the record; one line, shrinks rather than wraps. */}
             <MyText
-              color={themeColors.dark.accent}
-              fontSize={yearSize}
-              style={{
-                fontFamily: "NeoNeon",
-                lineHeight: yearSize * 1.1,
-                marginTop: 10,
-                includeFontPadding: false,
-              }}
+              weight="800"
+              fontSize={moderateScale(11)}
+              color={themeColors.dark.onSurface}
+              numberOfLines={1}
+              adjustsFontSizeToFit
+              style={styles.kicker}
             >
-              {year}
+              Fresh out the oven 🍞
             </MyText>
 
-            <AlertDialog.Title>
-              <MyText
-                weight="900"
-                fontSize={moderateScale(24)}
-                color={themeColors.dark.onSurface}
-                style={{ marginTop: 14, lineHeight: moderateScale(30) }}
-              >
-                Your {year}, remixed.
-              </MyText>
-            </AlertDialog.Title>
+            {/* The year stays left of the record so nothing runs under it. */}
+            <View style={{ paddingRight: vinylSize + YEAR_TO_VINYL_GAP }}>
+              {/* Stacked as "20" over "26" in the brand font. */}
+              <View style={{ marginTop: KICKER_TO_YEAR }}>
+                {[yearText.slice(0, 2), yearText.slice(2)].map((part, i) => (
+                  <MyText
+                    key={i}
+                    color={themeColors.dark.accent}
+                    fontSize={yearSize}
+                    numberOfLines={1}
+                    style={{
+                      fontFamily: "NeoNeon",
+                      lineHeight: yearSize,
+                      includeFontPadding: false,
+                    }}
+                  >
+                    {part}
+                  </MyText>
+                ))}
+              </View>
             </View>
 
-            <AlertDialog.Description>
-              <MyText
-                weight="600"
-                fontSize={moderateScale(14)}
-                color={themeColors.dark.onSurface}
-                style={{ marginTop: 6, lineHeight: moderateScale(20), opacity: 0.7 }}
-              >
-                Every replay. Every 2am song. Every skip you'll deny. 👀
-              </MyText>
-            </AlertDialog.Description>
+            {/* Title/Description render as text, and margins on nested text are
+                ignored, so the spacing lives on these View wrappers. */}
+            <View style={styles.titleBlock}>
+              <AlertDialog.Title>
+                <MyText
+                  weight="900"
+                  fontSize={moderateScale(24)}
+                  color={themeColors.dark.onSurface}
+                  style={{ lineHeight: moderateScale(30) }}
+                >
+                  You had a year. We kept the receipts.
+                </MyText>
+              </AlertDialog.Title>
+            </View>
+
+            <View style={styles.descriptionBlock}>
+              <AlertDialog.Description>
+                <MyText
+                  weight="600"
+                  fontSize={moderateScale(14)}
+                  color={themeColors.dark.onSurface}
+                  style={{ lineHeight: moderateScale(21), opacity: 0.7 }}
+                >
+                  Every loop. Every late-night song. Every chorus you screamed alone. 🎤
+                </MyText>
+              </AlertDialog.Description>
+            </View>
 
             <View style={styles.actions}>
               <Pressable
@@ -190,9 +216,9 @@ const styles = StyleSheet.create({
   // Frosted record sleeve: dark surface, slightly see-through, glass edge.
   sleeve: {
     overflow: "hidden",
-    paddingHorizontal: 22,
-    paddingTop: 22,
-    paddingBottom: 20,
+    paddingHorizontal: SLEEVE_PADDING_X,
+    paddingTop: SLEEVE_PADDING_TOP,
+    paddingBottom: 24,
     borderRadius: 24,
     borderWidth: 1,
     borderColor: "rgba(255,255,255,0.16)",
@@ -200,22 +226,10 @@ const styles = StyleSheet.create({
   },
   vinylSlot: {
     position: "absolute",
-    top: 18,
   },
   vinylLabel: {
     alignItems: "center",
     justifyContent: "center",
-    backgroundColor: themeColors.dark.accent,
-  },
-  kickerRow: {
-    flexDirection: "row",
-    alignItems: "center",
-    gap: 8,
-  },
-  liveDot: {
-    width: 7,
-    height: 7,
-    borderRadius: 4,
     backgroundColor: themeColors.dark.accent,
   },
   kicker: {
@@ -223,10 +237,16 @@ const styles = StyleSheet.create({
     textTransform: "uppercase",
     opacity: 0.8,
   },
+  titleBlock: {
+    marginTop: 26,
+  },
+  descriptionBlock: {
+    marginTop: 16,
+  },
   actions: {
     alignItems: "center",
-    gap: 14,
-    marginTop: 22,
+    gap: 16,
+    marginTop: 28,
   },
   primary: {
     alignSelf: "stretch",
