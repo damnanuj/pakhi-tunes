@@ -15,7 +15,7 @@ const APP_CONFIG_STALE_TIME_MS = 0;
  */
 export function useAppConfig() {
   const queryClient = useQueryClient();
-  const { user, isAuthenticated } = useAuth();
+  const { user, isAuthenticated, isHydrated } = useAuth();
   const viewer = isAuthenticated && user?.id ? user.id : "guest";
 
   useEffect(() => {
@@ -32,6 +32,8 @@ export function useAppConfig() {
   return useQuery({
     queryKey: [...APP_CONFIG_QUERY_KEY, viewer],
     queryFn: getAppConfig,
+    // Wait for the saved session, so a signed-in launch makes one request, not guest + user.
+    enabled: isHydrated,
     staleTime: APP_CONFIG_STALE_TIME_MS,
     refetchOnMount: "always",
     refetchOnWindowFocus: true,
