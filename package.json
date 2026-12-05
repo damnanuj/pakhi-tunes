@@ -1,7 +1,7 @@
 {
   "name": "pakhi-tunes",
   "main": "./index.js",
-  "version": "1.4.1",
+  "version": "1.5.0",
   "private": true,
   "scripts": {
     "upgrade:tamagui": "npx npm-check-updates -u \"/tamagui/\" --target latest && npm install",
