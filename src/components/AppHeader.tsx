@@ -1,6 +1,7 @@
 import { Image } from "react-native";
+import { useRouter } from "expo-router";
 import { XStack, YStack } from "tamagui";
-import { Bell, Settings } from "@tamagui/lucide-icons";
+import { Sparkles } from "@tamagui/lucide-icons";
 import {
   scale,
   moderateScale,
@@ -9,15 +10,20 @@ import themeColors from "src/utils/theme/colors";
 import MyText from "src/components/MyText";
 import CircularButton from "src/components/CircularButton";
 import ScreenHeader from "src/components/ScreenHeader";
+import { trackRecapEvent, useRecapAvailability } from "src/features/Recap";
 
 const PAKHI_BIRD_ICON = require("../../assets/images/pakhi-bird-icon.png");
 const BRAND_ICON_SIZE = moderateScale(40);
 
 /**
  * Reusable header for tab screens (Home, Search, Library).
- * Shows "Pakhi Tunes" on the left and FREE MUSIC badge, Bell, Settings on the right.
+ * Shows "Pakhi Tunes" on the left; the recap shortcut (while it is open) and
+ * the FREE MUSIC badge on the right.
  */
 export default function AppHeader() {
+  const router = useRouter();
+  const { available: recapAvailable, year: recapYear } = useRecapAvailability();
+
   return (
     <ScreenHeader
       leftContent={
@@ -42,6 +48,20 @@ export default function AppHeader() {
       }
       rightContent={
         <XStack gap={scale(10)} items="center">
+          {recapAvailable ? (
+            <CircularButton
+              onPress={() => {
+                trackRecapEvent(recapYear, "header_opened");
+                router.push("/recap");
+              }}
+              accessibilityLabel="Your recap"
+            >
+              <Sparkles
+                size={moderateScale(20)}
+                color={themeColors.dark.accent}
+              />
+            </CircularButton>
+          ) : null}
           <CircularButton>
             <YStack items="center" justify="center">
               <MyText
@@ -58,18 +78,6 @@ export default function AppHeader() {
               </MyText>
             </YStack>
           </CircularButton>
-          {/* <CircularButton>
-            <Bell
-              size={moderateScale(20)}
-              color={themeColors.dark.onSurface}
-            />
-          </CircularButton> */}
-          {/* <CircularButton>
-            <Settings
-              size={moderateScale(20)}
-              color={themeColors.dark.onSurface}
-            />
-          </CircularButton> */}
         </XStack>
       }
     />

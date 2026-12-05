@@ -69,6 +69,9 @@ export const endpoints = {
   listening: {
     report: "/listening/report",
   },
+  recap: (year: number) => `/recap/${year}`,
+  recapViewed: (year: number) => `/recap/${year}/viewed`,
+  recapEvents: (year: number) => `/recap/${year}/events`,
   devices: {
     register: "/devices/register",
     unlink: "/devices/unlink",

@@ -3,6 +3,12 @@ export interface ReleaseSection {
   items: string[];
 }
 
+export interface RecapAvailability {
+  /** True while the recap window is open (always for admins previewing). */
+  active: boolean;
+  year: number | null;
+}
+
 export interface AppConfigData {
   updateAvailable: boolean;
   forceUpdate: boolean;
@@ -11,6 +17,7 @@ export interface AppConfigData {
   title: string;
   message: string;
   releaseSections: ReleaseSection[];
+  recap?: RecapAvailability;
 }
 
 export interface AppConfigResponse {
