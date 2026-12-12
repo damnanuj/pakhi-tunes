@@ -4,7 +4,7 @@
 
 # Pakhi Tunes
 
-**A social music streaming app for Android and iOS: stream, download, and listen together in real time.**
+**A social music streaming app for Android: stream, download, and listen together in real time.**
 
 <img width="1600" height="827" alt="screenshots" src="https://github.com/user-attachments/assets/a461edf6-f9c5-40d7-9cf4-078e50220422" />
 <img width="1600" height="840" alt="banner" src="https://github.com/user-attachments/assets/ed1f40ad-0766-4b8d-8e0d-918f4addd79f" />
@@ -15,7 +15,7 @@
 ![Expo](https://img.shields.io/badge/Expo-SDK%2054-000020?logo=expo)
 ![React Native](https://img.shields.io/badge/React%20Native-0.81-61DAFB?logo=react)
 ![TypeScript](https://img.shields.io/badge/TypeScript-5.9-3178C6?logo=typescript&logoColor=white)
-![Platform](https://img.shields.io/badge/platform-Android%20%7C%20iOS-lightgrey)
+![Platform](https://img.shields.io/badge/platform-Android-3DDC84?logo=android&logoColor=white)
 
 </div>
 
@@ -23,7 +23,7 @@
 
 ## Overview
 
-**Pakhi Tunes** is a cross-platform mobile music player built with React Native and Expo. Users can browse a large catalog of songs, albums, artists and playlists, stream in high quality, and save tracks for offline listening. Its main feature is **Listen Together**: you can discover people nearby who are playing music and join their session, or start a private room with friends where everyone hears the same track at the same moment and adds songs to one shared queue.
+**Pakhi Tunes** is an Android music player built with React Native and Expo. Users can browse a large catalog of songs, albums, artists and playlists, stream in high quality, and save tracks for offline listening. Its main feature is **Listen Together**: you can discover people nearby who are playing music and join their session, or start a private room with friends where everyone hears the same track at the same moment and adds songs to one shared queue.
 
 The app works without an account. Guests can start listening right away, and when they sign in, their favorites and listening history sync to their account automatically.
 
@@ -71,7 +71,7 @@ A personalized, story-style **annual Recap** with animated slides: total minutes
 
 | Area | Technology |
 | --- | --- |
-| Framework | [Expo](https://expo.dev) SDK 54, React Native 0.81, React 19 |
+| Framework | [Expo](https://expo.dev) SDK 54, React Native 0.81, React 19 (Android) |
 | Language | TypeScript |
 | Navigation | Expo Router (file-based, typed routes), native bottom tabs |
 | UI | [Tamagui](https://tamagui.dev), Lucide icons, Reanimated, Lottie, Linear Gradient, Blur |
@@ -128,7 +128,7 @@ Each feature module follows the same layout (`pages/`, `components/`, `hooks/`, 
 
 - **Node.js** 20.19.4 or newer
 - **npm**
-- **Android Studio** (for Android) and/or **Xcode** (for iOS, macOS only)
+- **Android Studio** with an emulator, or a physical Android device
 - An **Expo account** and the EAS CLI, if you plan to build or publish updates
 
 > Pakhi Tunes uses native modules (Track Player, Firebase, Google Sign-In), so it runs in a **development build**, not in Expo Go.
@@ -159,7 +159,7 @@ EXPO_PUBLIC_ANALYTICS_TRACKING_ENABLED=false
 | `EXPO_PUBLIC_GOOGLE_WEB_CLIENT_ID` | OAuth web client ID for Google Sign-In |
 | `EXPO_PUBLIC_ANALYTICS_TRACKING_ENABLED` | Turns listening analytics and presence tracking on or off |
 
-Firebase is set up through `google-services.json` (Android). For iOS, add your own `GoogleService-Info.plist`.
+Firebase is set up through `google-services.json`.
 
 ### Run the App
 
@@ -167,9 +167,8 @@ Firebase is set up through `google-services.json` (Android). For iOS, add your o
 # Start the Metro bundler
 npm start
 
-# Build and run on a device or emulator
+# Build and run on an Android device or emulator
 npm run android
-npm run ios
 ```
 
 ### Useful Scripts
@@ -177,8 +176,8 @@ npm run ios
 | Command | Description |
 | --- | --- |
 | `npm start` | Start the dev server with a cleared cache |
-| `npm run android` / `npm run ios` | Build and run a native development build |
-| `npm run rebuild:android` / `npm run rebuild:ios` | Clean prebuild, then run |
+| `npm run android` | Build and run a native development build |
+| `npm run rebuild:android` | Clean prebuild, then run |
 | `npm run prebuild:clean` | Regenerate the native projects |
 | `npm run update:preview` | Publish an OTA update to the preview channel |
 | `npm run update:production` | Publish an OTA update to the production channel |
