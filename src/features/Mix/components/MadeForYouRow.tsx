@@ -13,7 +13,7 @@ import { sourcesMatch } from "src/features/Player/utils/queueHelpers";
 import { useMixes } from "../queries/mixQuery";
 import { mixSource } from "../services/mix.service";
 import type { Mix } from "../types/mix.types";
-import MixCollage from "./MixCollage";
+import MixCardArt from "./MixCardArt";
 
 const CARD_WIDTH = scale(150);
 const PLAY_SIZE = moderateScale(38);
@@ -42,7 +42,7 @@ function MixCard({ mix }: { mix: Mix }) {
       style={({ pressed }) => ({ width: CARD_WIDTH, opacity: pressed ? 0.9 : 1 })}
     >
       <View>
-        <MixCollage songs={mix.songs} size={CARD_WIDTH} />
+        <MixCardArt mixKey={mix.key} songs={mix.songs} size={CARD_WIDTH} />
         <Pressable
           onPress={onPlay}
           hitSlop={8}
