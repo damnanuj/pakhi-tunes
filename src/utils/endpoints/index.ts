@@ -69,6 +69,13 @@ export const endpoints = {
   listening: {
     report: "/listening/report",
   },
+  taste: {
+    languages: "/taste/languages",
+    artists: "/taste/artists",
+    albums: "/taste/albums",
+    playlists: "/taste/playlists",
+    me: "/taste/me",
+  },
   recap: (year: number) => `/recap/${year}`,
   recapViewed: (year: number) => `/recap/${year}/viewed`,
   recapEvents: (year: number) => `/recap/${year}/events`,
