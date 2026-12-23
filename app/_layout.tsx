@@ -170,6 +170,7 @@ function RootLayoutNav() {
           name="player"
           options={{ animation: "slide_from_bottom", headerShown: false }}
         />
+        <Stack.Screen name="taste" options={{ animation: "slide_from_right" }} />
       </Stack>
       {/* Mounted once here (never per screen), so the recap popup can't stack. */}
       <RecapPromoGate />
