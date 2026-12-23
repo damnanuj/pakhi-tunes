@@ -72,6 +72,9 @@ export const endpoints = {
   recommendations: {
     upNext: "/recommendations/up-next",
   },
+  mixes: {
+    daily: "/mixes/daily",
+  },
   taste: {
     languages: "/taste/languages",
     artists: "/taste/artists",

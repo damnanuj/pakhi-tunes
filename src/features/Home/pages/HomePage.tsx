@@ -18,6 +18,7 @@ import NewSongsSection from "../components/NewSongsSection";
 import TopArtistsSection from "../components/TopArtistsSection";
 import NearbyListeningCard from "../components/NearbyListeningCard";
 import MusicDnaCard from "src/features/Taste/components/MusicDnaCard";
+import DailyMixCard from "src/features/Mix/components/DailyMixCard";
 import {
   HOME_QUERY_KEYS,
   useHomePageQueries,
@@ -35,6 +36,7 @@ function HomeSections() {
       <View style={{ marginBottom: SECTION_GAP }}>
         <FeaturedCards />
       </View>
+      <DailyMixCard bottomGap={SECTION_GAP} />
       <View style={{ marginBottom: SECTION_GAP }}>
         <NewSongsSection />
       </View>

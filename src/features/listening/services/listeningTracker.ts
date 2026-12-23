@@ -126,6 +126,7 @@ function currentPlaySource(): PlaySource {
     case "album":
     case "artist":
     case "playlist":
+    case "mix":
       return { sourceType: source.type, sourceId: source.id };
     case "recommendations":
       return { sourceType: source.type, sourceId: source.seedSongId };

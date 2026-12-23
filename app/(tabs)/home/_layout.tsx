@@ -32,6 +32,10 @@ export default function HomeLayout() {
         name="nearby"
         options={{ animation: "slide_from_right" }}
       />
+      <Stack.Screen
+        name="daily-mix"
+        options={{ animation: "slide_from_right" }}
+      />
     </Stack>
   );
 }
