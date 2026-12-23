@@ -10,6 +10,8 @@ interface SearchBarProps {
   value?: string;
   onChangeText?: (text: string) => void;
   autoFocus?: boolean;
+  /** Defaults to "Search Music" */
+  placeholder?: string;
 }
 
 export default function SearchBar({
@@ -17,6 +19,7 @@ export default function SearchBar({
   value,
   onChangeText,
   autoFocus = false,
+  placeholder = "Search Music",
 }: SearchBarProps) {
   const router = useRouter();
 
@@ -46,7 +49,7 @@ export default function SearchBar({
       <Search size={moderateScale(20)} color={themeColors.dark.textMuted} />
       <Input
         flex={1}
-        placeholder="Search Music"
+        placeholder={placeholder}
         placeholderTextColor={themeColors.dark.textMuted}
         bg={themeColors.dark.surfaceSecondary}
         borderWidth={0}

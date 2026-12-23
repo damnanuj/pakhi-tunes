@@ -21,7 +21,6 @@ const GAP = scale(10);
 const TILE_WIDTH = (SCREEN_WIDTH - SIDE_PADDING * 2 - GAP) / 2;
 const TILE_HEIGHT = moderateScale(58);
 const RADIUS = moderateScale(10);
-const EDGE = moderateScale(3);
 
 const KIND_LABEL: Record<RecentContextKind, string> = {
   album: "Album",
@@ -152,11 +151,6 @@ const JumpBackInTile = memo(function JumpBackInTile({
           {decodeHtmlEntities(caption)}
         </MyText>
       </YStack>
-      {isActive ? (
-        <View
-          style={{ position: "absolute", right: 0, top: 0, bottom: 0, width: EDGE, backgroundColor: accent }}
-        />
-      ) : null}
     </Pressable>
   );
 });
