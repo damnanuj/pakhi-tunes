@@ -6,6 +6,9 @@ import type { ActiveTrack } from "src/features/Player/types";
 import { usePlayerStore } from "src/features/Player/store/playerStore";
 import { queryClient } from "src/utils/query/queryClient";
 import { tasteFieldsFromTrack } from "src/features/Taste/utils/tasteFields";
+import { useRecentContextsStore } from "src/features/Recents/store/recentContextsStore";
+import type { NewRecentContext } from "src/features/Recents/types/recents.types";
+import { recentContextFromPlay } from "src/features/Recents/utils/recentContext";
 import {
   canGuestListenMore,
   useGuestListeningStore,
@@ -49,6 +52,8 @@ type PlaySession = {
   playId: string;
   /** Queue the song was started from, captured at the start of the play. */
   source: PlaySource;
+  /** "Jump back in" tile for this play (album, playlist… or the song), saved after 30s. */
+  context: NewRecentContext | null;
   /** Set by markPlaySkipped() right before the next song replaces this one. */
   skipped: boolean;
   /** Closed playing time, excluding the open segment. */
@@ -138,6 +143,13 @@ function currentPlaySource(): PlaySource {
   }
 }
 
+// → what this play adds to "Jump back in" (queue snapshot at the start of the play)
+function currentRecentContext(track: ActiveTrack): NewRecentContext | null {
+  const { queueSource, queue, activeArtistSong } = usePlayerStore.getState();
+  const playing = activeArtistSong?.id === track.id ? activeArtistSong : undefined;
+  return recentContextFromPlay(queueSource, queue, track, playing);
+}
+
 /**
  * Queue the unsent part of a play. Never drops a report.
  * The final report (endReason set) always goes out, even with < 1s unsent,
@@ -163,6 +175,11 @@ function flush(play: PlaySession, now = Date.now(), endReason?: PlayEndReason) {
 
   // → a 30s+ listen can unlock or refresh the Daily Mixes, once the server has it
   const refreshesMixes = isFinal && total >= MIX_LISTEN_MS;
+
+  // → the same 30s rule puts it on "Jump back in" (local, right away)
+  if (refreshesMixes && play.context) {
+    useRecentContextsStore.getState().record(play.context);
+  }
 
   sendChain = sendChain
     .then(() => sendReport(report))
@@ -250,6 +267,7 @@ export function beginPlay(track: ActiveTrack, { playing = false } = {}) {
     track,
     playId: createPlayId(),
     source: currentPlaySource(),
+    context: currentRecentContext(track),
     skipped: false,
     accumulatedMs: 0,
     sentMs: 0,

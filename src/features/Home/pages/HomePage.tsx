@@ -19,6 +19,7 @@ import TopArtistsSection from "../components/TopArtistsSection";
 import NearbyListeningCard from "../components/NearbyListeningCard";
 import MusicDnaCard from "src/features/Taste/components/MusicDnaCard";
 import MadeForYouRow from "src/features/Mix/components/MadeForYouRow";
+import JumpBackInGrid from "src/features/Recents/components/JumpBackInGrid";
 import { useHomeLanguages } from "src/features/Taste/store/tasteStore";
 import { homeQueryKeys, useHomePageQueries } from "../hooks/useHomePageQueries";
 
@@ -31,6 +32,7 @@ function HomeSections() {
       <View style={{ marginBottom: SECTION_GAP }}>
         <NearbyListeningCard />
       </View>
+      <JumpBackInGrid bottomGap={SECTION_GAP} />
       <View style={{ marginBottom: SECTION_GAP }}>
         <FeaturedCards />
       </View>
