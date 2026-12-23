@@ -7,6 +7,7 @@ import { useTastePlaylists } from "../../queries/tasteQuery";
 import { useTasteStore } from "../../store/tasteStore";
 import type { TasteOption } from "../../types/taste.types";
 import { toTastePick } from "../../utils/toTastePick";
+import { useOptionsWithPicks } from "../../utils/useOptionsWithPicks";
 import TasteChip from "../TasteChip";
 import TasteOptionGrid from "../TasteOptionGrid";
 
@@ -28,6 +29,7 @@ export default function PlaylistStep({ bottomPadding }: { bottomPadding: number 
 
   const artistIds = useMemo(() => artists.map((a) => a.id), [artists]);
   const { data, isLoading, isError, refetch } = useTastePlaylists(artistIds, languages);
+  const items = useOptionsWithPicks(data?.playlists, picked);
 
   const selectedIds = useMemo(() => new Set(picked.map((p) => p.id)), [picked]);
   const onToggle = useCallback(
@@ -61,7 +63,7 @@ export default function PlaylistStep({ bottomPadding }: { bottomPadding: number 
 
   return (
     <TasteOptionGrid
-      items={data?.playlists ?? []}
+      items={items}
       selectedIds={selectedIds}
       onToggle={onToggle}
       isLoading={isLoading}

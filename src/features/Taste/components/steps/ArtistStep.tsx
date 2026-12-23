@@ -3,6 +3,7 @@ import { useTasteArtists } from "../../queries/tasteQuery";
 import { useTasteStore } from "../../store/tasteStore";
 import type { TasteOption } from "../../types/taste.types";
 import { toTastePick } from "../../utils/toTastePick";
+import { useOptionsWithPicks } from "../../utils/useOptionsWithPicks";
 import TasteOptionGrid from "../TasteOptionGrid";
 
 export default function ArtistStep({ bottomPadding }: { bottomPadding: number }) {
@@ -10,6 +11,7 @@ export default function ArtistStep({ bottomPadding }: { bottomPadding: number })
   const picked = useTasteStore((s) => s.draft.artists);
   const togglePick = useTasteStore((s) => s.togglePick);
   const { data, isLoading, isError, refetch } = useTasteArtists(languages);
+  const items = useOptionsWithPicks(data, picked);
 
   const selectedIds = useMemo(() => new Set(picked.map((a) => a.id)), [picked]);
   const onToggle = useCallback(
@@ -19,7 +21,7 @@ export default function ArtistStep({ bottomPadding }: { bottomPadding: number })
 
   return (
     <TasteOptionGrid
-      items={data ?? []}
+      items={items}
       selectedIds={selectedIds}
       onToggle={onToggle}
       round

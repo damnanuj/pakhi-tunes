@@ -6,6 +6,7 @@ import MyText from "src/components/MyText";
 import ScreenHeader from "src/components/ScreenHeader";
 import { appToast } from "src/components/toast/appToastHelpers";
 import { useDismissOnBack } from "src/hooks";
+import { useMiniPlayerBottomInset } from "src/features/Player/hooks/useMiniPlayerBottomInset";
 import themeColors from "src/utils/theme/colors";
 import { moderateScale, scale, verticalScale } from "src/utils/functions/dimensions";
 import TasteProgress from "../components/TasteProgress";
@@ -34,6 +35,8 @@ export default function TasteSetupPage() {
   const startDraft = useTasteStore((s) => s.startDraft);
   const { data: saved, isLoading } = useMyTaste();
   const save = useSaveTaste();
+  // → the mini player floats over this screen while a song plays: keep the button above it
+  const miniPlayerInset = useMiniPlayerBottomInset();
 
   // → start from what the listener saved before (editing), once
   useEffect(() => {
@@ -95,7 +98,11 @@ export default function TasteSetupPage() {
       </YStack>
 
       <View style={{ flex: 1 }}>
-        {ready ? <Body bottomPadding={FOOTER_SPACE} /> : <ActivityIndicator color={themeColors.dark.accent} />}
+        {ready ? (
+          <Body bottomPadding={FOOTER_SPACE + miniPlayerInset} />
+        ) : (
+          <ActivityIndicator color={themeColors.dark.accent} />
+        )}
       </View>
 
       <View
@@ -103,7 +110,7 @@ export default function TasteSetupPage() {
           position: "absolute",
           left: scale(20),
           right: scale(20),
-          bottom: verticalScale(20),
+          bottom: verticalScale(20) + miniPlayerInset,
         }}
       >
         <Pressable
