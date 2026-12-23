@@ -185,7 +185,10 @@ function flush(play: PlaySession, now = Date.now(), endReason?: PlayEndReason) {
     .then(() => sendReport(report))
     .then(() => {
       if (!refreshesMixes) return;
-      void queryClient.invalidateQueries({ queryKey: ["mixes"] });
+      // → a song played from a mix never refreshes the mixes: the queue must stay that mix
+      if (play.source.sourceType !== "mix") {
+        void queryClient.invalidateQueries({ queryKey: ["mixes"] });
+      }
       // → a new seed may exist now: refetched when Home is next in focus, not right away
       void queryClient.invalidateQueries({ queryKey: ["homeRecs", "because"], refetchType: "none" });
     })
