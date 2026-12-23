@@ -1,7 +1,7 @@
 import { useMemo } from "react";
 import { Image, StyleSheet, View } from "react-native";
 import { LinearGradient } from "expo-linear-gradient";
-import Svg, { Defs, Line, Pattern, Rect } from "react-native-svg";
+import Svg, { Circle, Defs, Pattern, RadialGradient, Rect, Stop } from "react-native-svg";
 import MyText from "src/components/MyText";
 import { moderateScale } from "src/utils/functions/dimensions";
 import { getSongCoverUrl } from "src/utils/functions/songImage";
@@ -14,7 +14,9 @@ const MIX_COLOURS = [
   ["#A33A48", "#4D1520"],
 ] as const;
 
-const STRIPE_GAP = 9;
+// → soft diagonal bands: 6px band, 10px gap
+const BAND_REPEAT = 16;
+const BAND_WIDTH = 6;
 const COVER_COUNT = 3;
 // → fanned like photos dropped on the card: left, back, right
 const FAN = [
@@ -32,7 +34,7 @@ type Props = {
 
 const numberOf = (mixKey: string) => Number(mixKey.split("-")[1]) || 1;
 
-/** Daily Mix card art: deep colour, diagonal stripes, a big translucent number, 3 fanned covers. */
+/** Daily Mix card art: deep colour, soft diagonal bands with a glow and rings, the mix number, 3 fanned covers. */
 export default function MixCardArt({ mixKey, songs, size }: Props) {
   const number = numberOf(mixKey);
   const [from, to] = MIX_COLOURS[(number - 1) % MIX_COLOURS.length];
@@ -45,7 +47,8 @@ export default function MixCardArt({ mixKey, songs, size }: Props) {
     [songs]
   );
   const coverSize = size * 0.4;
-  const patternId = `mix-stripes-${mixKey}`;
+  const bandsId = `mix-bands-${mixKey}`;
+  const glowId = `mix-glow-${mixKey}`;
 
   return (
     <View style={{ width: size, height: size, borderRadius: moderateScale(12), overflow: "hidden" }}>
@@ -54,40 +57,50 @@ export default function MixCardArt({ mixKey, songs, size }: Props) {
       <Svg width={size} height={size} style={StyleSheet.absoluteFill}>
         <Defs>
           <Pattern
-            id={patternId}
+            id={bandsId}
             patternUnits="userSpaceOnUse"
-            width={STRIPE_GAP}
-            height={STRIPE_GAP}
-            patternTransform="rotate(45)"
+            width={BAND_REPEAT}
+            height={BAND_REPEAT}
+            patternTransform="rotate(-35)"
           >
-            <Line x1="0" y1="0" x2="0" y2={STRIPE_GAP} stroke="#FFFFFF" strokeWidth={2} strokeOpacity={0.07} />
+            <Rect x={0} y={0} width={BAND_WIDTH} height={BAND_REPEAT} fill="#FFFFFF" fillOpacity={0.06} />
           </Pattern>
+          {/* → light falls on the covers, the top-left corner stays deep for the number */}
+          <RadialGradient id={glowId} cx="78%" cy="80%" r="65%">
+            <Stop offset="0" stopColor="#FFFFFF" stopOpacity={0.22} />
+            <Stop offset="1" stopColor="#FFFFFF" stopOpacity={0} />
+          </RadialGradient>
         </Defs>
-        <Rect width={size} height={size} fill={`url(#${patternId})`} />
+        <Rect width={size} height={size} fill={`url(#${bandsId})`} />
+        <Circle cx={size * 0.78} cy={size * 0.8} r={size * 0.65} fill={`url(#${glowId})`} />
+        {/* → two thin rings around the covers, like a record groove */}
+        <Circle cx={size * 0.82} cy={size * 0.86} r={size * 0.5} stroke="#FFFFFF" strokeOpacity={0.1} strokeWidth={1} fill="none" />
+        <Circle cx={size * 0.82} cy={size * 0.86} r={size * 0.68} stroke="#FFFFFF" strokeOpacity={0.06} strokeWidth={1} fill="none" />
       </Svg>
 
+      {/* → fully inside the card, readable but still behind everything */}
       <MyText
-        fontSize={size * 0.78}
+        fontSize={size * 0.46}
         weight="800"
         color="#FFFFFF"
         style={{
           position: "absolute",
-          left: size * 0.06,
-          top: -size * 0.16,
-          lineHeight: size * 0.95,
-          opacity: 0.16,
+          left: size * 0.09,
+          top: size * 0.04,
+          lineHeight: size * 0.54,
+          opacity: 0.3,
         }}
       >
         {number}
       </MyText>
 
-      {/* → back covers first, the front one last; kept left of the play button */}
+      {/* → bottom-right corner; back covers first, the front one last */}
       <View
         style={{
           position: "absolute",
-          left: 0,
-          width: size * 0.78,
-          bottom: size * 0.12,
+          right: 0,
+          width: size * 0.8,
+          bottom: size * 0.1,
           height: coverSize,
           alignItems: "center",
         }}

@@ -51,7 +51,7 @@ function MixCard({ mix }: { mix: Mix }) {
           style={({ pressed }) => ({
             position: "absolute",
             right: scale(8),
-            bottom: scale(8),
+            top: scale(8),
             width: PLAY_SIZE,
             height: PLAY_SIZE,
             borderRadius: PLAY_SIZE / 2,
