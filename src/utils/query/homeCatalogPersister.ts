@@ -12,7 +12,7 @@ export const homeCatalogPersister = createAsyncStoragePersister({
   key: "pakhi-home-catalog",
 });
 
-/** Only the homepage responses (+ Daily Mixes). Search, playlists, auth, and nearby stay out. */
+/** Only the homepage responses (+ Daily Mixes and personal rows). Search, playlists, auth, and nearby stay out. */
 export function shouldPersistHomeQuery(query: Query): boolean {
   if (query.state.status !== "success") return false;
 
@@ -20,6 +20,8 @@ export function shouldPersistHomeQuery(query: Query): boolean {
   if (key.length === 1 && key[0] === "genres") return true;
   // → Home opens with the last mixes straight away
   if (key[0] === "mixes") return true;
+  // → personal Home rows (Because you listened to, New from your artists) too
+  if (key[0] === "homeRecs") return true;
   if (key[0] === "topArtists" && key[1] === TOP_ARTISTS_HOME_LIMIT) return true;
   if (
     key[0] === "newReleases" &&

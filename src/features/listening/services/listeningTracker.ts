@@ -184,7 +184,10 @@ function flush(play: PlaySession, now = Date.now(), endReason?: PlayEndReason) {
   sendChain = sendChain
     .then(() => sendReport(report))
     .then(() => {
-      if (refreshesMixes) void queryClient.invalidateQueries({ queryKey: ["mixes"] });
+      if (!refreshesMixes) return;
+      void queryClient.invalidateQueries({ queryKey: ["mixes"] });
+      // → a new seed may exist now: refetched when Home is next in focus, not right away
+      void queryClient.invalidateQueries({ queryKey: ["homeRecs", "because"], refetchType: "none" });
     })
     .catch(() => {
       /* sendReport already logs; keep the chain alive */

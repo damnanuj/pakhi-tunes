@@ -79,7 +79,13 @@ function MixCard({ mix }: { mix: Mix }) {
       >
         {mix.title}
       </MyText>
-      <MyText fontSize={moderateScale(12)} weight="500" color={textMuted} numberOfLines={2}>
+      <MyText
+        fontSize={moderateScale(12)}
+        weight="500"
+        color={textMuted}
+        numberOfLines={1}
+        ellipsizeMode="tail"
+      >
         {decodeHtmlEntities(mix.subtitle)}
       </MyText>
     </Pressable>

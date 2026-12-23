@@ -20,6 +20,7 @@ import NearbyListeningCard from "../components/NearbyListeningCard";
 import MusicDnaCard from "src/features/Taste/components/MusicDnaCard";
 import MadeForYouRow from "src/features/Mix/components/MadeForYouRow";
 import JumpBackInGrid from "src/features/Recents/components/JumpBackInGrid";
+import BecauseYouListenedRow from "src/features/Recommendations/components/BecauseYouListenedRow";
 import { useHomeLanguages } from "src/features/Taste/store/tasteStore";
 import { homeQueryKeys, useHomePageQueries } from "../hooks/useHomePageQueries";
 
@@ -37,6 +38,7 @@ function HomeSections() {
         <FeaturedCards />
       </View>
       <MadeForYouRow bottomGap={SECTION_GAP} />
+      <BecauseYouListenedRow bottomGap={SECTION_GAP} />
       <View style={{ marginBottom: SECTION_GAP }}>
         <NewSongsSection />
       </View>

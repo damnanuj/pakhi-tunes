@@ -42,6 +42,8 @@ export function homeQueryKeys(languages: string[] | null) {
     getTopArtistsHomeQueryOptions(languages).queryKey,
     getNewReleasesHomeAlbumsQueryOptions(languages).queryKey,
     getNewReleasesHomeSongsQueryOptions(languages).queryKey,
+    // → personal rows refresh with the rest of Home
+    ["homeRecs"],
   ];
 }
 

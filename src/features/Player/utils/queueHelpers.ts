@@ -75,7 +75,8 @@ export function getQueueSourceLabel(source: QueueSource | null): string {
     case "search":
       return "";
     case "recommendations":
-      return "Radio";
+      // → Home "Because you listened to X" names its queue; plain radio doesn't
+      return source.name || "Radio";
     case "mix":
       return source.name || "Daily Mix";
     default:

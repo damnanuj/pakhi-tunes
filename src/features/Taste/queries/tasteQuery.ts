@@ -91,6 +91,7 @@ export function useSaveTaste() {
       // → new taste, so Up Next and mixes must be fetched again
       void queryClient.invalidateQueries({ queryKey: ["recommendations"] });
       void queryClient.invalidateQueries({ queryKey: ["mixes"] });
+      void queryClient.invalidateQueries({ queryKey: ["homeRecs"] });
     },
   });
 }

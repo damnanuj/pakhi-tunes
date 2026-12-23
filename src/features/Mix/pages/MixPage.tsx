@@ -86,6 +86,8 @@ export default function MixPage() {
           color={themeColors.dark.textMuted}
           textAlign="center"
           mt={verticalScale(4)}
+          numberOfLines={1}
+          ellipsizeMode="tail"
         >
           {decodeHtmlEntities(mix.subtitle)}
         </MyText>

@@ -1,0 +1,28 @@
+import apiClient from "src/utils/api/client";
+import { endpoints } from "src/utils/endpoints";
+import type {
+  BecauseYouListened,
+  BecauseYouListenedResponse,
+  NewFromArtists,
+  NewFromArtistsResponse,
+} from "../types/homeRecs.types";
+
+export const HOME_ROW_LIMIT = 12;
+
+/** → songs around the listener's latest real listen (never Daily Mix songs) */
+export async function getBecauseYouListened(): Promise<BecauseYouListened> {
+  const { data } = await apiClient.get<BecauseYouListenedResponse>(
+    endpoints.recommendations.becauseYouListened,
+    { params: { limit: HOME_ROW_LIMIT } }
+  );
+  return data?.data ?? { seed: null, results: [] };
+}
+
+/** → the last 60 days of releases by the listener's artists */
+export async function getNewFromArtists(): Promise<NewFromArtists> {
+  const { data } = await apiClient.get<NewFromArtistsResponse>(
+    endpoints.recommendations.newFromArtists,
+    { params: { limit: HOME_ROW_LIMIT } }
+  );
+  return data?.data ?? { results: [] };
+}

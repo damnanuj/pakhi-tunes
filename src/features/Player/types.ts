@@ -31,7 +31,7 @@ export type QueueSource =
   | { type: "history"; name: string }
   | { type: "playlist"; id: string; name: string }
   | { type: "search" }
-  | { type: "recommendations"; seedSongId: string }
+  | { type: "recommendations"; seedSongId: string; name?: string }
   | { type: "mix"; id: string; name: string };
 
 export type RepeatMode = "off" | "one" | "all";
