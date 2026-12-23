@@ -75,6 +75,7 @@ import {
   endPresenceSession,
 } from "src/features/presence/utils/presenceHeartbeatCoordinator";
 import { useAutoRecommendationQueue } from "../hooks/useAutoRecommendationQueue";
+import { useUpNextRefill } from "../hooks/useUpNextRefill";
 
 type PlayerContextValue = {
   playSong: (song: ArtistSong) => Promise<void>;
@@ -232,6 +233,7 @@ export function PlayerProvider({ children }: { children: ReactNode }) {
   const historyRecordedForTrackIdRef = useRef<string | null>(null);
 
   useAutoRecommendationQueue();
+  useUpNextRefill();
 
   const resetNativePlayer = useCallback(async () => {
     resetPositionSyncSuspension();

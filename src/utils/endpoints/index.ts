@@ -69,6 +69,9 @@ export const endpoints = {
   listening: {
     report: "/listening/report",
   },
+  recommendations: {
+    upNext: "/recommendations/up-next",
+  },
   taste: {
     languages: "/taste/languages",
     artists: "/taste/artists",
