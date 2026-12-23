@@ -1,5 +1,6 @@
 import { memo, useCallback, useMemo } from "react";
-import { Image, Pressable, ScrollView, View } from "react-native";
+import { Image, Pressable, ScrollView, StyleSheet, View } from "react-native";
+import { LinearGradient } from "expo-linear-gradient";
 import { Pause, Play } from "@tamagui/lucide-icons";
 import { XStack, YStack } from "tamagui";
 import MyText from "src/components/MyText";
@@ -14,13 +15,20 @@ import type { QueueSource } from "src/features/Player/types";
 import { PlayingArtworkIndicator } from "src/features/ArtistSongs/components/PlayingArtworkIndicator";
 import { useRefetchStaleOnFocus } from "../hooks/useRefetchStaleOnFocus";
 import { useBecauseYouListened } from "../queries/homeRecsQuery";
-import type { BecauseSong } from "../types/homeRecs.types";
+import type { BecauseSeed, BecauseSong } from "../types/homeRecs.types";
 
 const MIN_SONGS = 4;
-const CARD_WIDTH = scale(132);
-const ART_RADIUS = moderateScale(16);
+const SIDE = scale(20);
+const BANNER_RADIUS = moderateScale(18);
+const SEED_COVER = moderateScale(72);
+const PLAY_SIZE = moderateScale(44);
+// → smaller than the mix cards on purpose, so the two rows never look alike
+const CARD = scale(96);
+const CARD_RADIUS = moderateScale(12);
 const RING = moderateScale(2);
-const SEED_SIZE = moderateScale(44);
+
+/** → the history artwork is a small thumb; ask for the big one when the url allows */
+const largeCover = (url: string) => url.replace("150x150", "500x500");
 
 const BecauseCard = memo(function BecauseCard({
   song,
@@ -36,9 +44,8 @@ const BecauseCard = memo(function BecauseCard({
   const { playSongFromQueue, togglePlayPause } = usePlayback();
   const isActive = usePlayerStore((s) => s.activeTrack?.id === song.id);
   const isPlaying = usePlayerStore((s) => s.isPlaying);
-  const { accent, onSurface, surfaceSecondary, textMuted } = themeColors.dark;
+  const { accent, onSurface, surfaceSecondary } = themeColors.dark;
   const cover = getSongCoverUrl(song.image, "500x500");
-  const artists = song.artists.primary.map((artist) => artist.name).join(", ");
 
   const onPress = useCallback(() => {
     if (isActive) {
@@ -53,84 +60,154 @@ const BecauseCard = memo(function BecauseCard({
       onPress={onPress}
       accessibilityRole="button"
       accessibilityLabel={`${decodeHtmlEntities(song.name)}, ${song.reason}`}
-      style={({ pressed }) => ({ width: CARD_WIDTH, opacity: pressed ? 0.88 : 1 })}
+      style={({ pressed }) => ({ width: CARD, opacity: pressed ? 0.88 : 1 })}
     >
       <View
         style={{
-          width: CARD_WIDTH,
-          height: CARD_WIDTH,
-          borderRadius: ART_RADIUS,
+          width: CARD,
+          height: CARD,
+          borderRadius: CARD_RADIUS,
           borderWidth: RING,
           borderColor: isActive ? accent : "transparent",
           overflow: "hidden",
           backgroundColor: surfaceSecondary,
         }}
       >
-        {cover ? (
-          <Image source={{ uri: cover }} style={{ width: "100%", height: "100%" }} resizeMode="cover" />
-        ) : null}
+        {cover ? <Image source={{ uri: cover }} style={styles.fill} resizeMode="cover" /> : null}
         {isActive && isPlaying ? (
-          <PlayingArtworkIndicator size={CARD_WIDTH - RING * 2} borderRadius={ART_RADIUS - RING} />
+          <PlayingArtworkIndicator size={CARD - RING * 2} borderRadius={CARD_RADIUS - RING} />
         ) : null}
-        {/* → why this song: "Fans also play", "Same artist"… */}
-        <View
-          style={{
-            position: "absolute",
-            top: scale(8),
-            left: scale(8),
-            maxWidth: CARD_WIDTH - scale(16),
-            paddingHorizontal: scale(8),
-            paddingVertical: verticalScale(3),
-            borderRadius: 999,
-            backgroundColor: "rgba(0,0,0,0.62)",
-          }}
-        >
-          <MyText fontSize={moderateScale(10)} weight="600" color={onSurface} numberOfLines={1}>
-            {song.reason}
-          </MyText>
-        </View>
       </View>
-
       <MyText
-        fontSize={moderateScale(13)}
+        fontSize={moderateScale(12)}
         weight="700"
         color={isActive ? accent : onSurface}
         numberOfLines={1}
-        mt={verticalScale(8)}
+        mt={verticalScale(7)}
       >
         {decodeHtmlEntities(song.name)}
       </MyText>
-      <MyText fontSize={moderateScale(12)} weight="500" color={textMuted} numberOfLines={1}>
-        {decodeHtmlEntities(artists)}
+      {/* → why this song: "Fans also play", "Same artist"… */}
+      <MyText fontSize={moderateScale(10.5)} weight="600" color={accent} numberOfLines={1} style={{ opacity: 0.85 }}>
+        {song.reason}
       </MyText>
     </Pressable>
   );
 });
 
+/** → the seed song as a banner: its own cover, blurred, is the background */
+function SeedBanner({
+  seed,
+  count,
+  showPause,
+  onPlay,
+}: {
+  seed: BecauseSeed;
+  count: number;
+  showPause: boolean;
+  onPlay: () => void;
+}) {
+  const { accent, onAccent, onSurface, surface, surfaceSecondary } = themeColors.dark;
+  const seedName = decodeHtmlEntities(seed.name);
+  const cover = seed.image ? largeCover(seed.image) : "";
+  const PlayIcon = showPause ? Pause : Play;
+
+  return (
+    <View
+      style={{
+        marginHorizontal: SIDE,
+        borderRadius: BANNER_RADIUS,
+        overflow: "hidden",
+        backgroundColor: surface,
+      }}
+    >
+      {cover ? <Image source={{ uri: cover }} style={styles.fill} blurRadius={28} resizeMode="cover" /> : null}
+      <LinearGradient
+        colors={["rgba(0,0,0,0.35)", "rgba(0,0,0,0.78)"]}
+        start={{ x: 0, y: 0 }}
+        end={{ x: 1, y: 1 }}
+        style={StyleSheet.absoluteFill}
+      />
+
+      <XStack items="center" gap={scale(14)} p={scale(14)}>
+        <View
+          style={{
+            width: SEED_COVER,
+            height: SEED_COVER,
+            borderRadius: moderateScale(10),
+            overflow: "hidden",
+            backgroundColor: surfaceSecondary,
+          }}
+        >
+          {cover ? <Image source={{ uri: cover }} style={styles.fill} resizeMode="cover" /> : null}
+        </View>
+
+        <YStack flex={1} gap={verticalScale(2)}>
+          <MyText fontSize={moderateScale(11)} weight="600" color={onSurface} numberOfLines={1} style={{ opacity: 0.7 }}>
+            Because you listened to
+          </MyText>
+          <MyText fontSize={moderateScale(17)} weight="800" color={onSurface} numberOfLines={1}>
+            {seedName}
+          </MyText>
+          <MyText fontSize={moderateScale(12)} weight="500" color={onSurface} numberOfLines={1} style={{ opacity: 0.7 }}>
+            {decodeHtmlEntities(seed.artist)} · {count} songs
+          </MyText>
+        </YStack>
+
+        <Pressable
+          onPress={onPlay}
+          hitSlop={8}
+          accessibilityRole="button"
+          accessibilityLabel={showPause ? "Pause" : `Play songs like ${seedName}`}
+          style={({ pressed }) => ({
+            width: PLAY_SIZE,
+            height: PLAY_SIZE,
+            borderRadius: PLAY_SIZE / 2,
+            backgroundColor: accent,
+            alignItems: "center",
+            justifyContent: "center",
+            opacity: pressed ? 0.85 : 1,
+          })}
+        >
+          <PlayIcon
+            size={moderateScale(18)}
+            color={onAccent}
+            fill={onAccent}
+            style={showPause ? undefined : { marginLeft: moderateScale(2) }}
+          />
+        </Pressable>
+      </XStack>
+    </View>
+  );
+}
+
 /**
- * Home → "Because you listened to X": songs around the latest real listen,
- * each with a short reason. Never repeats the Daily Mixes. Hidden until there is a seed.
+ * Home → "Because you listened to X": a banner for the seed song and a rail of
+ * smaller covers, each with a short reason. Never repeats the Daily Mixes.
+ * Hidden until there is a seed.
  */
 export default function BecauseYouListenedRow({ bottomGap = 0 }: { bottomGap?: number }) {
   const query = useBecauseYouListened();
   useRefetchStaleOnFocus(query);
   const { playSongFromQueue, togglePlayPause } = usePlayback();
-  const { accent, onSurface, surfaceSecondary, textMuted } = themeColors.dark;
 
   const seed = query.data?.seed ?? null;
   const songs = useMemo(() => query.data?.results ?? [], [query.data]);
-  const seedName = decodeHtmlEntities(seed?.name ?? "");
 
   // → named queue; when the 12 run out, radio carries on from the seed
   const source = useMemo<QueueSource | null>(
     () =>
-      seed ? { type: "recommendations", seedSongId: seed.id, name: `Because you listened to ${seedName}` } : null,
-    [seed, seedName]
+      seed
+        ? {
+            type: "recommendations",
+            seedSongId: seed.id,
+            name: `Because you listened to ${decodeHtmlEntities(seed.name)}`,
+          }
+        : null,
+    [seed]
   );
   const isThisQueue = usePlayerStore((s) => sourcesMatch(s.queueSource, source));
   const isPlaying = usePlayerStore((s) => s.isPlaying);
-  const showPause = isThisQueue && isPlaying;
-  const PlayIcon = showPause ? Pause : Play;
 
   const onPlayAll = useCallback(() => {
     if (!source) return;
@@ -145,56 +222,12 @@ export default function BecauseYouListenedRow({ bottomGap = 0 }: { bottomGap?: n
 
   return (
     <YStack style={{ marginBottom: bottomGap }}>
-      <XStack items="center" gap={scale(12)} px={scale(20)} mb={verticalScale(14)}>
-        <View
-          style={{
-            width: SEED_SIZE,
-            height: SEED_SIZE,
-            borderRadius: moderateScale(8),
-            overflow: "hidden",
-            backgroundColor: surfaceSecondary,
-          }}
-        >
-          {seed.image ? (
-            <Image source={{ uri: seed.image }} style={{ width: "100%", height: "100%" }} resizeMode="cover" />
-          ) : null}
-        </View>
-        <YStack flex={1}>
-          <MyText fontSize={moderateScale(12)} weight="500" color={textMuted} numberOfLines={1}>
-            Because you listened to
-          </MyText>
-          <MyText fontSize={moderateScale(17)} weight="700" color={onSurface} numberOfLines={1}>
-            {seedName}
-          </MyText>
-        </YStack>
-        <Pressable
-          onPress={onPlayAll}
-          hitSlop={6}
-          accessibilityRole="button"
-          accessibilityLabel={showPause ? "Pause" : `Play songs like ${seedName}`}
-          style={({ pressed }) => ({
-            flexDirection: "row",
-            alignItems: "center",
-            gap: scale(6),
-            paddingHorizontal: scale(14),
-            paddingVertical: verticalScale(6),
-            borderRadius: 999,
-            borderWidth: 1.5,
-            borderColor: accent,
-            opacity: pressed ? 0.8 : 1,
-          })}
-        >
-          <PlayIcon size={moderateScale(13)} color={accent} fill={accent} />
-          <MyText fontSize={moderateScale(13)} weight="700" color={accent}>
-            {showPause ? "Pause" : "Play"}
-          </MyText>
-        </Pressable>
-      </XStack>
-
+      <SeedBanner seed={seed} count={songs.length} showPause={isThisQueue && isPlaying} onPlay={onPlayAll} />
       <ScrollView
         horizontal
         showsHorizontalScrollIndicator={false}
-        contentContainerStyle={{ paddingHorizontal: scale(20), gap: scale(14) }}
+        style={{ marginTop: verticalScale(14) }}
+        contentContainerStyle={{ paddingHorizontal: SIDE, gap: scale(12) }}
       >
         {songs.map((song, index) => (
           <BecauseCard key={song.id} song={song} index={index} songs={songs} source={source} />
@@ -203,3 +236,7 @@ export default function BecauseYouListenedRow({ bottomGap = 0 }: { bottomGap?: n
     </YStack>
   );
 }
+
+const styles = StyleSheet.create({
+  fill: { ...StyleSheet.absoluteFillObject, width: "100%", height: "100%" },
+});
