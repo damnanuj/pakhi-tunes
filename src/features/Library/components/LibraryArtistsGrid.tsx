@@ -28,7 +28,7 @@ const rowWrapperStyle = LIBRARY_ROW_WRAPPER_STYLE;
 
 function mapArtistToLibraryItem(artist: TopArtist): LibraryItem {
   return {
-    id: artist.encrypted_id,
+    id: artist.encrypted_id || artist.id,
     imageUrl: artist.image,
     title: artist.name,
   };

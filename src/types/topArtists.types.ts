@@ -4,7 +4,8 @@ import type { Pagination, PaginationParams } from "./pagination.types";
 export interface TopArtist {
   type: "artist";
   id: string;
-  encrypted_id: string;
+  /** null for language top artists (use `id`) */
+  encrypted_id: string | null;
   perma_url: string;
   name: string;
   fansText: string;

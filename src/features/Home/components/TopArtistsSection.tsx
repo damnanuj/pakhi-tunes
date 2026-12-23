@@ -62,7 +62,8 @@ export default function TopArtistsSection() {
             onPress={() =>
               router.push({
                 pathname: "/home/top-artists/[id]",
-                params: { id: artist.encrypted_id, name: artist.name },
+                // → language top artists have no encrypted id; the plain id works too
+                params: { id: artist.encrypted_id || artist.id, name: artist.name },
               })
             }
           >
