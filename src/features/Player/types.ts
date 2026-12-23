@@ -12,7 +12,13 @@ export type ActiveTrack = {
   label?: string;
   /** false = no lyrics; undefined = unknown, so lyrics stay openable. */
   hasLyrics?: boolean;
+  /** Taste signals → only known when the track came from a full catalog song. */
+  language?: string;
+  artistRefs?: TasteArtistRef[];
+  albumId?: string;
 };
+
+export type TasteArtistRef = { id: string; name: string };
 
 export type NewReleasesQueueScope = "explore" | "home" | "all";
 

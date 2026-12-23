@@ -3,6 +3,8 @@ import { State } from "react-native-track-player";
 import { getAuthToken } from "src/features/auth/store/authStore";
 import { getGuestDeviceId } from "src/features/guest/store/guestStore";
 import type { ActiveTrack } from "src/features/Player/types";
+import { usePlayerStore } from "src/features/Player/store/playerStore";
+import { tasteFieldsFromTrack } from "src/features/Taste/utils/tasteFields";
 import {
   canGuestListenMore,
   useGuestListeningStore,
@@ -34,9 +36,18 @@ const WRAP_END_WINDOW_MS = 5_000;
 /** ...followed by a position this close to the start = the song looped. */
 const WRAP_START_WINDOW_MS = 3_000;
 
+/** Why a play ended → the server's taste profile learns from it. */
+export type PlayEndReason = "completed" | "skipped" | "stopped";
+
+type PlaySource = { sourceType: string; sourceId: string };
+
 type PlaySession = {
   track: ActiveTrack;
   playId: string;
+  /** Queue the song was started from, captured at the start of the play. */
+  source: PlaySource;
+  /** Set by markPlaySkipped() right before the next song replaces this one. */
+  skipped: boolean;
   /** Closed playing time, excluding the open segment. */
   accumulatedMs: number;
   /** Time already reported to the server. */
@@ -105,30 +116,66 @@ function ensureAppStateListener() {
   });
 }
 
-/** Queue the unsent part of a play. Never drops a report. */
-function flush(play: PlaySession, now = Date.now()) {
+// → queue source ids the server understands (genre slug, album id, seed song...)
+function currentPlaySource(): PlaySource {
+  const source = usePlayerStore.getState().queueSource;
+  if (!source) return { sourceType: "", sourceId: "" };
+  switch (source.type) {
+    case "genre":
+      return { sourceType: "genre", sourceId: source.slug };
+    case "album":
+    case "artist":
+    case "playlist":
+      return { sourceType: source.type, sourceId: source.id };
+    case "recommendations":
+      return { sourceType: source.type, sourceId: source.seedSongId };
+    default:
+      return { sourceType: source.type, sourceId: "" };
+  }
+}
+
+/**
+ * Queue the unsent part of a play. Never drops a report.
+ * The final report (endReason set) always goes out, even with < 1s unsent,
+ * because it carries the skip / complete signal.
+ */
+function flush(play: PlaySession, now = Date.now(), endReason?: PlayEndReason) {
   const total = listenedSoFar(play, now);
   const delta = Math.floor(total - play.sentMs);
-  if (delta < MIN_REPORT_MS) return;
+  const isFinal = Boolean(endReason) && total > 0;
+  if (delta < MIN_REPORT_MS && !isFinal) return;
 
-  const newPlay = !play.playCounted;
-  play.playCounted = true;
-  play.sentMs += delta;
+  const newPlay = !play.playCounted && delta >= MIN_REPORT_MS;
+  if (newPlay) play.playCounted = true;
+  play.sentMs += Math.max(0, delta);
 
-  const { track, playId } = play;
+  const report: ReportArgs = {
+    track: play.track,
+    listenedMs: Math.max(0, delta),
+    newPlay,
+    playId: play.playId,
+    ...(isFinal ? { endReason, playedMs: Math.floor(total), ...play.source } : {}),
+  };
+
   sendChain = sendChain
-    .then(() => sendReport(track, delta, newPlay, playId))
+    .then(() => sendReport(report))
     .catch(() => {
       /* sendReport already logs; keep the chain alive */
     });
 }
 
-async function sendReport(
-  track: ActiveTrack,
-  listenedMs: number,
-  newPlay: boolean,
-  playId: string
-) {
+type ReportArgs = {
+  track: ActiveTrack;
+  listenedMs: number;
+  newPlay: boolean;
+  playId: string;
+  endReason?: PlayEndReason;
+  playedMs?: number;
+  sourceType?: string;
+  sourceId?: string;
+};
+
+async function sendReport({ track, ...report }: ReportArgs) {
   if (!isListeningTrackingEnabled()) return;
 
   try {
@@ -140,9 +187,8 @@ async function sendReport(
       artworkUrl: track.artworkUrl,
       albumName: track.albumName,
       durationSec: track.durationSec,
-      listenedMs,
-      newPlay,
-      playId,
+      ...tasteFieldsFromTrack(track),
+      ...report,
       deviceId: getGuestDeviceId(),
     });
 
@@ -152,7 +198,7 @@ async function sendReport(
           .getState()
           .setTotalListenedMs(result.guestTotalListenedMs);
       } else {
-        useGuestListeningStore.getState().addListenedMs(listenedMs);
+        useGuestListeningStore.getState().addListenedMs(report.listenedMs);
       }
 
       if (result.guestRemainingMs !== null && result.guestRemainingMs <= 0) {
@@ -164,14 +210,22 @@ async function sendReport(
   }
 }
 
-/** Finish the current play: close the open segment and report the rest. */
-export function endPlay() {
+/**
+ * Finish the current play: close the open segment and report the rest.
+ * No reason given → "skipped" if markPlaySkipped() ran, else "stopped".
+ */
+export function endPlay(reason?: PlayEndReason) {
   const play = current;
   if (!play) return;
   closeSegment(play);
-  flush(play);
+  flush(play, Date.now(), reason ?? (play.skipped ? "skipped" : "stopped"));
   current = null;
   syncPeriodicTimer();
+}
+
+/** User pressed Next (in app, notification or headphones) on the current song. */
+export function markPlaySkipped() {
+  if (current) current.skipped = true;
 }
 
 /**
@@ -185,6 +239,8 @@ export function beginPlay(track: ActiveTrack, { playing = false } = {}) {
   current = {
     track,
     playId: createPlayId(),
+    source: currentPlaySource(),
+    skipped: false,
     accumulatedMs: 0,
     sentMs: 0,
     segmentStartedAt: null,
@@ -224,6 +280,7 @@ export function onPlaybackProgress(positionSec: number, durationSec: number) {
 
   if (wrapped) {
     const wasPlaying = play.segmentStartedAt !== null;
+    endPlay("completed");
     beginPlay(play.track, { playing: wasPlaying });
     if (current) current.lastPositionMs = positionMs;
   }

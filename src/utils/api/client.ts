@@ -5,6 +5,7 @@ import {
   getAuthToken,
 } from "src/features/auth/store/authStore";
 import { appToast } from "src/components/toast/appToastHelpers";
+import { getGuestDeviceId } from "src/features/guest/store/guestStore";
 import {
   getRateLimitMessage,
   isRateLimitError,
@@ -43,6 +44,11 @@ apiClient.interceptors.request.use((config) => {
   const token = getAuthToken();
   if (token) {
     config.headers.Authorization = `Bearer ${token}`;
+  }
+  // → lets the server personalise for guests too (taste setup, Up Next, mixes)
+  const deviceId = getGuestDeviceId();
+  if (deviceId) {
+    config.headers["X-Device-Id"] = deviceId;
   }
   return config;
 });
