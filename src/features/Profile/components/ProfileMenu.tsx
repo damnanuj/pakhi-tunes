@@ -1,5 +1,6 @@
 import { useState } from "react";
-import { LogOut, Settings } from "@tamagui/lucide-icons";
+import { Dna, LogOut, Settings } from "@tamagui/lucide-icons";
+import { useRouter } from "expo-router";
 import { YStack } from "tamagui";
 import { verticalScale } from "src/utils/functions/dimensions";
 import themeColors from "src/utils/theme/colors";
@@ -19,10 +20,16 @@ export default function ProfileMenu({
   onLogoutPress,
 }: ProfileMenuProps) {
   const [preferencesOpen, setPreferencesOpen] = useState(false);
+  const router = useRouter();
 
   return (
     <YStack gap={verticalScale(12)} mt={verticalScale(24)}>
       <DiscoverabilityToggle />
+      <ProfileMenuItem
+        icon={<Dna size={18} color={themeColors.dark.onSurface} />}
+        label="Your taste"
+        onPress={() => router.push("/taste")}
+      />
       <ProfileMenuItem
         icon={<Settings size={18} color={themeColors.dark.onSurface} />}
         label="Preferences"

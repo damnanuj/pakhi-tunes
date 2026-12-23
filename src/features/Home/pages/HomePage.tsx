@@ -17,6 +17,7 @@ import NewAlbumsSection from "../components/NewAlbumsSection";
 import NewSongsSection from "../components/NewSongsSection";
 import TopArtistsSection from "../components/TopArtistsSection";
 import NearbyListeningCard from "../components/NearbyListeningCard";
+import MusicDnaCard from "src/features/Taste/components/MusicDnaCard";
 import {
   HOME_QUERY_KEYS,
   useHomePageQueries,
@@ -27,6 +28,7 @@ const SECTION_GAP = verticalScale(20);
 function HomeSections() {
   return (
     <>
+      <MusicDnaCard bottomGap={SECTION_GAP} />
       <View style={{ marginBottom: SECTION_GAP }}>
         <NearbyListeningCard />
       </View>
