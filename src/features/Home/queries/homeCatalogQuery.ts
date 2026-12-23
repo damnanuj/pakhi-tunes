@@ -14,10 +14,12 @@ export function getGenresHomeQueryOptions() {
   };
 }
 
-export function getTopArtistsHomeQueryOptions() {
+/** `languages` → top artists of the listener's languages; null → the global list. */
+export function getTopArtistsHomeQueryOptions(languages: string[] | null = null) {
   return {
-    queryKey: ["topArtists", TOP_ARTISTS_HOME_LIMIT] as const,
-    queryFn: () => getTopArtists({ limit: TOP_ARTISTS_HOME_LIMIT }),
+    queryKey: ["topArtists", TOP_ARTISTS_HOME_LIMIT, languages?.join(",") ?? "default"] as const,
+    queryFn: () =>
+      getTopArtists({ limit: TOP_ARTISTS_HOME_LIMIT, languages: languages ?? undefined }),
     staleTime: HOME_PHONE_CACHE_MS,
     gcTime: HOME_PHONE_CACHE_MS,
   };

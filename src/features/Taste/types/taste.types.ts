@@ -42,6 +42,10 @@ export type TasteSummary = {
     artists: TasteScoreRow[];
     genres: TasteScoreRow[];
   };
+  /** Languages that drive Home, first one leads (DNA picks, else listening, else Hindi). */
+  homeLanguages?: string[];
+  /** true → nothing picked or learned yet, Home stays the default. */
+  isDefaultLanguages?: boolean;
 };
 
 export type SaveTastePayload = Partial<TastePicks> & {

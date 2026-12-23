@@ -37,6 +37,8 @@ export interface NewReleasesResponse {
 
 export interface NewReleasesParams extends PaginationParams {
   language?: string;
+  /** Blend of languages, first one leads (Home / Explore). Wins over `language`. */
+  languages?: string[];
   /** Omit or leave unset to return both songs and albums. */
   type?: NewReleaseType;
 }

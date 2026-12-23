@@ -19,6 +19,8 @@ import ConnectionErrorState from "src/components/ConnectionErrorState";
 import { useConnectionErrorProps, useRefreshable, useScrollBottomInset } from "src/hooks";
 import { useNetwork } from "src/contexts/NetworkContext";
 import { getNewReleases } from "src/services";
+import { useHomeLanguages } from "src/features/Taste/store/tasteStore";
+import { languagesKey } from "src/features/Home/queries/newReleasesQuery";
 import type { ArtistSong } from "src/types/artistSongs.types";
 import { getNewReleaseSongs } from "src/types/newReleases.types";
 import {
@@ -47,18 +49,21 @@ function ExploreNewReleasesList({
     extra: verticalScale(20),
   });
 
+  const languages = useHomeLanguages();
   const { data, isLoading, isError, isFetching, refetch } = useQuery({
     queryKey: [
       "newReleases",
       NEW_RELEASES_QUEUE_FETCH_LIMIT,
       "song",
       "explore",
+      languagesKey(languages),
     ],
     queryFn: () =>
       getNewReleases({
         limit: NEW_RELEASES_QUEUE_FETCH_LIMIT,
         offset: 0,
         type: "song",
+        languages: languages ?? undefined,
       }),
     staleTime: STALE_TIME_MS,
   });
@@ -90,8 +95,12 @@ function ExploreNewReleasesList({
   );
 
   const queueSource = useMemo(
-    () => ({ type: "newReleases" as const, scope: "explore" as const }),
-    []
+    () => ({
+      type: "newReleases" as const,
+      scope: "explore" as const,
+      language: languagesKey(languages),
+    }),
+    [languages]
   );
 
   const keyExtractor = useCallback(

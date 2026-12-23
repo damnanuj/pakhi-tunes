@@ -9,7 +9,7 @@ import {
   saveMyTaste,
 } from "../services/taste.service";
 import { useTasteListener, useTasteStore } from "../store/tasteStore";
-import type { SaveTastePayload } from "../types/taste.types";
+import type { SaveTastePayload, TasteSummary } from "../types/taste.types";
 
 const OPTIONS_STALE_MS = 30 * 60 * 1000;
 
@@ -50,10 +50,15 @@ export function useTastePlaylists(artistIds: string[], languages: string[]) {
   });
 }
 
-/** The listener's saved taste. Keeps the local "completed" flag in step with the server. */
+// → null = default Home (also for an older server that doesn't send homeLanguages)
+const homeLanguagesOf = (summary: TasteSummary) =>
+  summary.isDefaultLanguages || !summary.homeLanguages?.length ? null : summary.homeLanguages;
+
+/** The listener's saved taste. Keeps the local "completed" flag and Home languages in step with the server. */
 export function useMyTaste({ enabled = true } = {}) {
   const listener = useTasteListener();
   const setCompleted = useTasteStore((s) => s.setCompleted);
+  const setHomeLanguages = useTasteStore((s) => s.setHomeLanguages);
   const query = useQuery({
     queryKey: tasteMeKey(listener),
     queryFn: getMyTaste,
@@ -62,8 +67,10 @@ export function useMyTaste({ enabled = true } = {}) {
   });
 
   useEffect(() => {
-    if (query.data) setCompleted(listener, query.data.isCompleted);
-  }, [query.data, listener, setCompleted]);
+    if (!query.data) return;
+    setCompleted(listener, query.data.isCompleted);
+    setHomeLanguages(listener, homeLanguagesOf(query.data));
+  }, [query.data, listener, setCompleted, setHomeLanguages]);
 
   return query;
 }
@@ -72,12 +79,15 @@ export function useSaveTaste() {
   const queryClient = useQueryClient();
   const listener = useTasteListener();
   const setCompleted = useTasteStore((s) => s.setCompleted);
+  const setHomeLanguages = useTasteStore((s) => s.setHomeLanguages);
 
   return useMutation({
     mutationFn: (payload: SaveTastePayload) => saveMyTaste(payload),
     onSuccess: (summary) => {
       queryClient.setQueryData(tasteMeKey(listener), summary);
       setCompleted(listener, summary.isCompleted);
+      // → Home query keys carry the languages, so Home refetches by itself
+      setHomeLanguages(listener, homeLanguagesOf(summary));
       // → new taste, so Up Next and mixes must be fetched again
       void queryClient.invalidateQueries({ queryKey: ["recommendations"] });
       void queryClient.invalidateQueries({ queryKey: ["mixes"] });

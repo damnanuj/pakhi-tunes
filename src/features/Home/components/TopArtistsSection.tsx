@@ -10,13 +10,15 @@ import {
 import MyText from "src/components/MyText";
 import themeColors from "src/utils/theme/colors";
 import TopArtistsSectionSkeleton from "src/features/Home/skeletons/TopArtistsSectionSkeleton";
+import { useHomeLanguages } from "src/features/Taste/store/tasteStore";
 import { getTopArtistsHomeQueryOptions } from "../queries/homeCatalogQuery";
 
 const ARTIST_SIZE = moderateScale(72);
 export default function TopArtistsSection() {
   const router = useRouter();
+  const languages = useHomeLanguages();
   const { data, isPending, isLoading, isError } = useQuery(
-    getTopArtistsHomeQueryOptions()
+    getTopArtistsHomeQueryOptions(languages)
   );
 
   const artists = data?.data?.results ?? [];

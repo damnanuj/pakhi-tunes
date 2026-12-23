@@ -8,9 +8,10 @@ import type {
 export async function getTopArtists(
   params?: TopArtistsParams
 ): Promise<TopArtistsResponse> {
+  const { languages, ...rest } = params ?? {};
   const { data } = await apiClient.get<TopArtistsResponse>(
     endpoints.topArtists,
-    { params }
+    { params: languages?.length ? { ...rest, languages: languages.join(",") } : rest }
   );
   return data;
 }

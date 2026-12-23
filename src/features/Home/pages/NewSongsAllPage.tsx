@@ -21,13 +21,19 @@ import type { ArtistSong } from "src/types/artistSongs.types";
 import { getNewReleaseSongs } from "src/types/newReleases.types";
 import { formatLanguageLabel } from "src/utils/functions/formatLanguageLabel";
 import { NEW_RELEASES_DEFAULT_LANGUAGE } from "src/utils/constants/newReleases";
+import { useHomeLanguages } from "src/features/Taste/store/tasteStore";
+import { orderLanguageTabs } from "../utils/orderLanguageTabs";
 import { getNewReleasesAllSongsQueryOptions } from "../queries/newReleasesQuery";
 import GenreSongsPageSkeleton from "src/features/Genres/skeletons/GenreSongsPageSkeleton";
 
 export default function NewSongsAllPage() {
   const { isOffline } = useNetwork();
   const scrollBottomPadding = useScrollBottomInset({ includeTabBar: true });
-  const [language, setLanguage] = useState(NEW_RELEASES_DEFAULT_LANGUAGE);
+  const homeLanguages = useHomeLanguages();
+  // → opens on the listener's first language
+  const [language, setLanguage] = useState(
+    () => homeLanguages?.[0] ?? NEW_RELEASES_DEFAULT_LANGUAGE
+  );
   const [supportedLanguages, setSupportedLanguages] = useState<string[]>([]);
   const [tabSwitching, setTabSwitching] = useState(false);
 
@@ -65,11 +71,11 @@ export default function NewSongsAllPage() {
   });
 
   const languageTabs: PillTabItem[] = useMemo(() => {
-    return supportedLanguages.map((code) => ({
+    return orderLanguageTabs(supportedLanguages, homeLanguages).map((code) => ({
       id: code,
       label: formatLanguageLabel(code),
     }));
-  }, [supportedLanguages]);
+  }, [supportedLanguages, homeLanguages]);
 
   const handleTabChange = useCallback((id: string) => {
     if (id !== language) {

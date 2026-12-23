@@ -22,7 +22,11 @@ import { PlayingArtworkIndicator } from "src/features/ArtistSongs/components/Pla
 import type { ArtistSong } from "src/types/artistSongs.types";
 import { getNewReleaseSongs } from "src/types/newReleases.types";
 import { NEW_RELEASES_DISPLAY_LIMIT_HOME_SONGS } from "src/utils/constants/newReleases";
-import { getNewReleasesHomeSongsQueryOptions } from "../queries/newReleasesQuery";
+import { useHomeLanguages } from "src/features/Taste/store/tasteStore";
+import {
+  getNewReleasesHomeSongsQueryOptions,
+  languagesKey,
+} from "../queries/newReleasesQuery";
 import NewSongsSectionSkeleton from "../skeletons/NewSongsSectionSkeleton";
 
 const COLUMN_WIDTH = scale(320);
@@ -207,8 +211,9 @@ function NewSongColumn({
 
 export default function NewSongsSection() {
   const router = useRouter();
+  const languages = useHomeLanguages();
   const { data, isPending, isLoading, isError } = useQuery(
-    getNewReleasesHomeSongsQueryOptions()
+    getNewReleasesHomeSongsQueryOptions(languages)
   );
 
   const allSongs = useMemo(
@@ -228,9 +233,14 @@ export default function NewSongsSection() {
     return chunks;
   }, [displaySongs]);
 
+  // → language in the source, so a playing Home queue isn't swapped when the languages change
   const queueSource = useMemo(
-    () => ({ type: "newReleases" as const, scope: "home" as const }),
-    []
+    () => ({
+      type: "newReleases" as const,
+      scope: "home" as const,
+      language: languagesKey(languages),
+    }),
+    [languages]
   );
 
   if ((isPending || isLoading) && !data) {

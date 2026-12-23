@@ -12,6 +12,7 @@ import themeColors from "src/utils/theme/colors";
 import { getSongCoverUrl } from "src/utils/functions/songImage";
 import { decodeHtmlEntities } from "src/utils/functions/decodeHtmlEntities";
 import { NEW_RELEASES_DISPLAY_LIMIT_HOME_ALBUMS } from "src/utils/constants/newReleases";
+import { useHomeLanguages } from "src/features/Taste/store/tasteStore";
 import { getNewReleasesHomeAlbumsQueryOptions } from "../queries/newReleasesQuery";
 import NewAlbumsSectionSkeleton from "../skeletons/NewAlbumsSectionSkeleton";
 
@@ -19,8 +20,9 @@ const ALBUM_SIZE = moderateScale(72);
 
 export default function NewAlbumsSection() {
   const router = useRouter();
+  const languages = useHomeLanguages();
   const { data, isPending, isLoading, isError } = useQuery(
-    getNewReleasesHomeAlbumsQueryOptions()
+    getNewReleasesHomeAlbumsQueryOptions(languages)
   );
 
   const albums = (data?.data?.results ?? []).slice(

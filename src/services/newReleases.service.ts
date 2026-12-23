@@ -15,6 +15,7 @@ export async function getNewReleases(
 
   const language = params?.language?.trim();
   if (language) query.language = language;
+  if (params?.languages?.length) query.languages = params.languages.join(",");
 
   if (params?.type) query.type = params.type;
 

@@ -19,10 +19,8 @@ import TopArtistsSection from "../components/TopArtistsSection";
 import NearbyListeningCard from "../components/NearbyListeningCard";
 import MusicDnaCard from "src/features/Taste/components/MusicDnaCard";
 import DailyMixCard from "src/features/Mix/components/DailyMixCard";
-import {
-  HOME_QUERY_KEYS,
-  useHomePageQueries,
-} from "../hooks/useHomePageQueries";
+import { useHomeLanguages } from "src/features/Taste/store/tasteStore";
+import { homeQueryKeys, useHomePageQueries } from "../hooks/useHomePageQueries";
 
 const SECTION_GAP = verticalScale(20);
 
@@ -50,6 +48,7 @@ function HomeSections() {
 
 export default function HomePage() {
   const isRestoring = useIsRestoring();
+  const homeLanguages = useHomeLanguages();
   const { isOffline, bannerPhase } = useNetwork();
   const {
     hasDisplayableContent,
@@ -63,7 +62,7 @@ export default function HomePage() {
     isFetching: isAnyFetching,
   });
   const { refreshControl } = useRefreshable({
-    queryKeys: [...HOME_QUERY_KEYS],
+    queryKeys: homeQueryKeys(homeLanguages),
   });
   const scrollBottomPadding = useScrollBottomInset({
     includeTabBar: true,

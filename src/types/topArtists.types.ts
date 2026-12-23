@@ -25,4 +25,7 @@ export interface TopArtistsResponse {
 }
 
 /** Query params for top-artists endpoint */
-export interface TopArtistsParams extends PaginationParams {}
+export interface TopArtistsParams extends PaginationParams {
+  /** Top artists of these languages, first one leads. Omit for the global list. */
+  languages?: string[];
+}

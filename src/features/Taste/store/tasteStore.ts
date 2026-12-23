@@ -19,9 +19,12 @@ type PickListField = "artists" | "albums" | "playlists";
 type TasteState = {
   /** Listener keys ("user:<id>" / "guest") that finished the setup → hides the Home card fast. */
   completedFor: string[];
+  /** Home languages per listener; missing → default Home. Persisted so Home opens in the right language. */
+  homeLanguagesFor: Record<string, string[]>;
   /** Picks while the user walks through the 4 steps. Not persisted. */
   draft: TastePicks;
   setCompleted: (listener: string, completed: boolean) => void;
+  setHomeLanguages: (listener: string, languages: string[] | null) => void;
   startDraft: (picks?: TastePicks) => void;
   toggleLanguage: (slug: string) => void;
   togglePick: (field: PickListField, pick: TastePick) => void;
@@ -35,11 +38,21 @@ export const useTasteStore = create<TasteState>()(
   persist(
     (set) => ({
       completedFor: [],
+      homeLanguagesFor: {},
       draft: EMPTY_DRAFT,
       setCompleted: (listener, completed) =>
         set((state) => {
           const others = state.completedFor.filter((key) => key !== listener);
           return { completedFor: completed ? [...others, listener] : others };
+        }),
+      setHomeLanguages: (listener, languages) =>
+        set((state) => {
+          const current = state.homeLanguagesFor[listener];
+          if ((current?.join(",") ?? "") === (languages?.join(",") ?? "")) return state;
+          const { [listener]: _old, ...others } = state.homeLanguagesFor;
+          return {
+            homeLanguagesFor: languages?.length ? { ...others, [listener]: languages } : others,
+          };
         }),
       // → editing starts from the saved picks, a first run from Hindi only
       startDraft: (picks) =>
@@ -71,7 +84,10 @@ export const useTasteStore = create<TasteState>()(
     {
       name: STORAGE_KEY,
       storage: createJSONStorage(() => AsyncStorage),
-      partialize: (state) => ({ completedFor: state.completedFor }),
+      partialize: (state) => ({
+        completedFor: state.completedFor,
+        homeLanguagesFor: state.homeLanguagesFor,
+      }),
     }
   )
 );
@@ -79,6 +95,12 @@ export const useTasteStore = create<TasteState>()(
 /** → "user:<id>" when signed in, else "guest" */
 export function useTasteListener() {
   return useAuthStore((state) => (state.user?.id ? `user:${state.user.id}` : "guest"));
+}
+
+/** → languages for Home / Explore (first one leads), or null for the default Home */
+export function useHomeLanguages(): string[] | null {
+  const listener = useTasteListener();
+  return useTasteStore((state) => state.homeLanguagesFor[listener] ?? null);
 }
 
 export function useIsTasteCompleted() {
