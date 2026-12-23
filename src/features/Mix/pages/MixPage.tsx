@@ -1,5 +1,6 @@
 import { useCallback, useMemo } from "react";
 import { FlatList, ListRenderItem } from "react-native";
+import { useLocalSearchParams } from "expo-router";
 import { YStack } from "tamagui";
 import themeColors from "src/utils/theme/colors";
 import ConnectionErrorState from "src/components/ConnectionErrorState";
@@ -16,14 +17,16 @@ import type { ArtistSong } from "src/types/artistSongs.types";
 import { decodeHtmlEntities } from "src/utils/functions/decodeHtmlEntities";
 import { moderateScale, scale, verticalScale } from "src/utils/functions/dimensions";
 import MixCollage from "../components/MixCollage";
-import { useDailyMix } from "../queries/mixQuery";
-import { dailyMixSource } from "../services/mix.service";
+import { useMix } from "../queries/mixQuery";
+import { mixSource } from "../services/mix.service";
 
 const COVER_SIZE = moderateScale(140);
 
-export default function DailyMixPage() {
+/** One Daily Mix, opened from Home → /home/mix/mix-1 */
+export default function MixPage() {
+  const { key } = useLocalSearchParams<{ key: string }>();
   const { isOffline } = useNetwork();
-  const { data: mix, isLoading, isError, isFetching, refetch } = useDailyMix();
+  const { mix, isLoading, isError, isFetching, refetch } = useMix(key);
   const scrollBottomPadding = useScrollBottomInset({ includeTabBar: true, extra: 0 });
 
   const { refreshControl } = useRefreshable({
@@ -35,7 +38,7 @@ export default function DailyMixPage() {
 
   const songs = mix?.songs ?? [];
   const title = mix?.title ?? "Daily Mix";
-  const queueSource = useMemo(() => (mix ? dailyMixSource(mix) : null), [mix]);
+  const queueSource = useMemo(() => (mix ? mixSource(mix) : null), [mix]);
 
   const renderItem: ListRenderItem<ArtistSong> = useCallback(
     ({ item }) => <SongListItem song={item} />,
@@ -58,9 +61,7 @@ export default function DailyMixPage() {
         <ScreenHeader showBack title={title} />
         <ConnectionErrorState
           {...connectionErrorProps}
-          subtitle={
-            isOffline || isError ? undefined : "Your mix is being made. Check back in a bit."
-          }
+          subtitle={isOffline || isError ? undefined : "This mix isn't available right now."}
         />
       </YStack>
     );
@@ -95,7 +96,7 @@ export default function DailyMixPage() {
         color={themeColors.dark.accent}
         mt={verticalScale(6)}
       >
-        {mix?.isPersonal ? "Made for you" : "Today's picks"} · {songs.length} songs
+        Made for you · {songs.length} songs
       </MyText>
     </YStack>
   );

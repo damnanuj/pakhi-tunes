@@ -4,6 +4,7 @@ import { getAuthToken } from "src/features/auth/store/authStore";
 import { getGuestDeviceId } from "src/features/guest/store/guestStore";
 import type { ActiveTrack } from "src/features/Player/types";
 import { usePlayerStore } from "src/features/Player/store/playerStore";
+import { queryClient } from "src/utils/query/queryClient";
 import { tasteFieldsFromTrack } from "src/features/Taste/utils/tasteFields";
 import {
   canGuestListenMore,
@@ -30,6 +31,8 @@ import {
  */
 
 const MIN_REPORT_MS = 1000;
+/** A play this long counts as "listened" on the server (unlocks Daily Mixes). */
+const MIX_LISTEN_MS = 30 * 1000;
 const PERIODIC_FLUSH_MS = 60_000;
 /** Repeat-one wrap detection: last position this close to the end... */
 const WRAP_END_WINDOW_MS = 5_000;
@@ -158,8 +161,14 @@ function flush(play: PlaySession, now = Date.now(), endReason?: PlayEndReason) {
     ...(isFinal ? { endReason, playedMs: Math.floor(total), ...play.source } : {}),
   };
 
+  // → a 30s+ listen can unlock or refresh the Daily Mixes, once the server has it
+  const refreshesMixes = isFinal && total >= MIX_LISTEN_MS;
+
   sendChain = sendChain
     .then(() => sendReport(report))
+    .then(() => {
+      if (refreshesMixes) void queryClient.invalidateQueries({ queryKey: ["mixes"] });
+    })
     .catch(() => {
       /* sendReport already logs; keep the chain alive */
     });

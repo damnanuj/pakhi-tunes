@@ -33,7 +33,7 @@ export default function HomeLayout() {
         options={{ animation: "slide_from_right" }}
       />
       <Stack.Screen
-        name="daily-mix"
+        name="mix/[key]"
         options={{ animation: "slide_from_right" }}
       />
     </Stack>
