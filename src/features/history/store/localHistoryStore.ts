@@ -10,6 +10,16 @@ import {
 
 const STORAGE_KEY = "pakhi-local-history";
 
+/**
+ * Version 0 also kept the plays of signed-in accounts, and logout left them
+ * here. Once someone has signed in on this phone they can't be told apart from
+ * guest plays, so they are dropped: the account has its own on the server.
+ */
+async function hadAccountOnPhone() {
+  const saved = await AsyncStorage.getItem("pakhi-guest-device");
+  return saved ? JSON.parse(saved)?.state?.guestStatus === "converted" : false;
+}
+
 function parsePlayedAtMs(value?: string | number): number {
   if (typeof value === "number" && Number.isFinite(value)) {
     return value;
@@ -91,6 +101,9 @@ export const useLocalHistoryStore = create<LocalHistoryState>()(
     {
       name: STORAGE_KEY,
       storage: createJSONStorage(() => AsyncStorage),
+      version: 1,
+      migrate: async (saved) =>
+        ((await hadAccountOnPhone()) ? { entries: {} } : saved) as LocalHistoryState,
       partialize: (state) => ({ entries: state.entries }),
     }
   )
