@@ -2,6 +2,10 @@ import type { Pagination, PaginationParams } from "src/types/pagination.types";
 import type { ArtistSong } from "src/types/artistSongs.types";
 import { decodeHtmlEntities } from "src/utils/functions/decodeHtmlEntities";
 import { getSongCoverUrl } from "src/utils/functions/songImage";
+import {
+  tasteFieldsFromSong,
+  type TasteSongFields,
+} from "src/features/Taste/utils/tasteFields";
 
 export interface PlaylistSong {
   songId: string;
@@ -51,7 +55,7 @@ export interface PlaylistResponse {
   isSuccess: boolean;
 }
 
-export interface PlaylistSongPayload {
+export interface PlaylistSongPayload extends TasteSongFields {
   songId: string;
   encryptedId?: string;
   title: string;
@@ -121,5 +125,6 @@ export function artistSongToPlaylistPayload(
     title: decodeHtmlEntities(song.name),
     artist: song.artists.primary.map((a) => a.name).join(", "),
     artworkUrl: getSongCoverUrl(song.image),
+    ...tasteFieldsFromSong(song),
   };
 }

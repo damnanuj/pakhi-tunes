@@ -69,6 +69,26 @@ export const endpoints = {
   listening: {
     report: "/listening/report",
   },
+  recommendations: {
+    upNext: "/recommendations/up-next",
+    becauseYouListened: "/recommendations/because-you-listened",
+    newFromArtists: "/recommendations/new-from-artists",
+    trendingPlaylists: "/recommendations/trending-playlists",
+    trendingSongs: "/recommendations/trending-songs",
+  },
+  mixes: {
+    list: "/mixes",
+  },
+  recents: {
+    sync: "/recents/sync",
+  },
+  taste: {
+    languages: "/taste/languages",
+    artists: "/taste/artists",
+    albums: "/taste/albums",
+    playlists: "/taste/playlists",
+    me: "/taste/me",
+  },
   recap: (year: number) => `/recap/${year}`,
   recapViewed: (year: number) => `/recap/${year}/viewed`,
   recapEvents: (year: number) => `/recap/${year}/events`,

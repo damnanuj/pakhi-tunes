@@ -17,6 +17,15 @@ export type ListeningReportPayload = {
   /** Identifies one song start across its reports (debugging / dedupe). */
   playId: string;
   deviceId: string;
+  /** Taste signals → only on the last report of a play. */
+  endReason?: "completed" | "skipped" | "stopped";
+  /** Total time played in this play, across all its reports. */
+  playedMs?: number;
+  sourceType?: string;
+  sourceId?: string;
+  language?: string;
+  artists?: { id: string; name: string }[];
+  albumId?: string;
 };
 
 export type ListeningReportResult = {

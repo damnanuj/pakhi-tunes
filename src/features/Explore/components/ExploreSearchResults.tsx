@@ -55,11 +55,14 @@ function buildAvailableTabs(firstPage: SongSearchResponse | undefined): SearchTa
 }
 
 interface ExploreSearchResultsProps {
+  /** What is typed right now */
   query: string;
+  /** What is searched: follows once the typing pauses */
   debouncedQuery: string;
 }
 
 function ExploreSearchResults({
+  query,
   debouncedQuery,
 }: ExploreSearchResultsProps) {
   const scrollBottomPadding = useScrollBottomInset({
@@ -83,7 +86,6 @@ function ExploreSearchResults({
     hasNextPage,
     isLoadingMore,
     refetch,
-    isPlaceholderData,
   } = useInfinitePaginatedQuery<ArtistSong, SongSearchResponse>({
     queryKey: ["songSearch", debouncedQuery, PAGE_SIZE],
     queryFn: ({ pageParam }) =>
@@ -138,11 +140,9 @@ function ExploreSearchResults({
   const hasSongResults = songs.length > 0;
   const hasCategoryPreview = availableTabs.length > 1;
 
-  const showSkeleton =
-    !hasSongResults &&
-    !hasCategoryPreview &&
-    !isPlaceholderData &&
-    (isLoading || (isFetching && debouncedQuery.length > 0));
+  // → nothing to show yet: the search for this text is still to come, or on its way
+  const isWaiting = query !== debouncedQuery || isLoading || isFetching;
+  const showSkeleton = !hasSongResults && !hasCategoryPreview && isWaiting;
 
   const showNoResults =
     !showSkeleton &&
@@ -232,6 +232,8 @@ function ExploreSearchResults({
         />
       ) : (
         <SearchCategoryGrid
+          // → each tab loads on its own: albums never show up under Artists
+          key={activeTab}
           debouncedQuery={debouncedQuery}
           type={activeTab as SearchCategory}
           enabled

@@ -1,17 +1,17 @@
 import { useEffect, useRef } from "react";
 import { useQueryClient } from "@tanstack/react-query";
-import { getAllSongSuggestions } from "src/services";
 import type { ArtistSong } from "src/types/artistSongs.types";
 import { isListenerMode } from "src/features/NearbySession/store/nearbySessionStore";
+import { getFirstUpNext } from "../services/upNext.service";
 import { usePlayerStore } from "../store/playerStore";
 import {
   shouldAutoRecommendForQueue,
   shuffleQueueKeepingCurrent,
 } from "../utils/queueHelpers";
-import {
-  allSongSuggestionsQueryKey,
-  SONG_SUGGESTIONS_STALE_MS,
-} from "./useSongSuggestions";
+
+/** Short reuse window only → replaying a song later gives a fresh list. */
+const UP_NEXT_STALE_MS = 60 * 1000;
+export const upNextQueryKey = (seedId: string) => ["recommendations", "upNext", seedId] as const;
 
 function hasRadioQueueForSeed(
   seedId: string,
@@ -29,7 +29,7 @@ function hasRadioQueueForSeed(
 
 /**
  * When the user plays a single song (search, notification, etc.), populate
- * Up Next with radio suggestions seeded by that track.
+ * Up Next with personalised recommendations seeded by that track.
  *
  * Does not override multi-song curated queues (album / artist / genre /
  * playlist / favorites / history / newReleases).
@@ -74,9 +74,9 @@ export function useAutoRecommendationQueue() {
     void (async () => {
       try {
         const suggestions = await queryClient.fetchQuery({
-          queryKey: allSongSuggestionsQueryKey(seedId),
-          queryFn: () => getAllSongSuggestions(seedId),
-          staleTime: SONG_SUGGESTIONS_STALE_MS,
+          queryKey: upNextQueryKey(seedId),
+          queryFn: () => getFirstUpNext(seedId),
+          staleTime: UP_NEXT_STALE_MS,
         });
 
         if (requestId !== requestIdRef.current) return;

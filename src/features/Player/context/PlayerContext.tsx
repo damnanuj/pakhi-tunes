@@ -68,12 +68,14 @@ import {
   assertCanGuestListen,
   beginPlay,
   endPlay,
+  markPlaySkipped,
 } from "src/features/listening/services/listeningTracker";
 import {
   endPresenceIfBackgroundAndNotPlaying,
   endPresenceSession,
 } from "src/features/presence/utils/presenceHeartbeatCoordinator";
 import { useAutoRecommendationQueue } from "../hooks/useAutoRecommendationQueue";
+import { useUpNextRefill } from "../hooks/useUpNextRefill";
 
 type PlayerContextValue = {
   playSong: (song: ArtistSong) => Promise<void>;
@@ -231,6 +233,7 @@ export function PlayerProvider({ children }: { children: ReactNode }) {
   const historyRecordedForTrackIdRef = useRef<string | null>(null);
 
   useAutoRecommendationQueue();
+  useUpNextRefill();
 
   const resetNativePlayer = useCallback(async () => {
     resetPositionSyncSuspension();
@@ -510,11 +513,13 @@ export function PlayerProvider({ children }: { children: ReactNode }) {
     const { queue, queueIndex, repeatMode } = state;
 
     if (queueIndex < queue.length - 1) {
+      markPlaySkipped();
       await playQueueAtIndex(queueIndex + 1);
       return;
     }
 
     if (repeatMode === "all") {
+      markPlaySkipped();
       await playQueueAtIndex(0);
     }
   }, [playPrivateRoomHostNext, playQueueAtIndex]);
@@ -543,7 +548,7 @@ export function PlayerProvider({ children }: { children: ReactNode }) {
   }, [playQueueAtIndex, seekToMillis]);
 
   const handleTrackEnded = useCallback(async () => {
-    endPlay();
+    endPlay("completed");
 
     const state = usePlayerStore.getState();
     const { repeatMode } = state;

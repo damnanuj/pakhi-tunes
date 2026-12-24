@@ -314,6 +314,7 @@ function PlayerPlaceholder({
     <YStack flex={1} bg={themeColors.dark.background}>
       <ScreenHeader
         title={title}
+        shrinkTitle
         showBack
         backIcon="down"
         showSettings={false}
@@ -569,6 +570,8 @@ export default function FullPlayerPage() {
     <YStack flex={1} bg={themeColors.dark.background}>
       <ScreenHeader
         title={isListener ? "Listening Together" : "Playing Now"}
+        // → "Listening Together" shares the row with Leave and the snowman
+        shrinkTitle
         showBack
         backIcon="down"
         showSettings={false}

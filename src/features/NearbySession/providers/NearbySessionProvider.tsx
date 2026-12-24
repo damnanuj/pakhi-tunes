@@ -28,9 +28,10 @@ function warmupSocketServer() {
   if (!ENV.SOCKET_URL) return;
   const controller = new AbortController();
   const timeoutId = setTimeout(() => controller.abort(), 10_000);
-  void fetch(`${ENV.SOCKET_URL}/health`, { signal: controller.signal }).finally(
-    () => clearTimeout(timeoutId)
-  );
+  void fetch(`${ENV.SOCKET_URL}/health`, { signal: controller.signal })
+    // → only a wake-up ping: an unreachable socket server is handled when it connects
+    .catch(() => {})
+    .finally(() => clearTimeout(timeoutId));
 }
 
 async function stopHostingIfNeeded() {

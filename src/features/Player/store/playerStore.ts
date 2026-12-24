@@ -51,6 +51,8 @@ type PlayerActions = {
   updateQueueOrder: (songs: ArtistSong[], index: number) => void;
   syncQueueSongs: (songs: ArtistSong[]) => void;
   appendQueueSongs: (newSongs: ArtistSong[]) => void;
+  /** Radio refill: add more recommended songs at the end, shuffle or not. */
+  appendRecommendedSongs: (newSongs: ArtistSong[]) => void;
   addSongToQueue: (song: ArtistSong) => void;
   playSongNext: (song: ArtistSong) => void;
   /** Always inserts at the immediate-next slot; bootstraps from active song/track if needed. */
@@ -307,6 +309,19 @@ export const usePlayerStore = create<PlayerState & PlayerActions>((set, get) => 
       queue: songs,
       originalQueue: songs,
       queueIndex: newIndex,
+    });
+  },
+  appendRecommendedSongs: (newSongs) => {
+    const state = get();
+    if (state.queueSource?.type !== "recommendations") return;
+    const existingIds = new Set(state.queue.map((s) => s.id));
+    const toAppend = newSongs.filter((s) => s?.id && !existingIds.has(s.id));
+    if (toAppend.length === 0) return;
+
+    // → appended at the end of both orders, so shuffle on/off keeps working
+    set({
+      queue: [...state.queue, ...toAppend],
+      originalQueue: [...state.originalQueue, ...toAppend],
     });
   },
   appendQueueSongs: (newSongs) => {

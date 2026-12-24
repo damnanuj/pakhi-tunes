@@ -29,6 +29,7 @@ import { PersistQueryClientProvider } from "@tanstack/react-query-persist-client
 import { queryClient } from "src/utils/query/queryClient";
 import { homeCatalogPersistOptions } from "src/utils/query/homeCatalogPersister";
 import { MiniPlayerRootLayer, PlayerProvider } from "src/features/Player";
+import Snowfall from "src/components/Snowfall";
 import AppToast from "src/components/toast/AppToast";
 import GuestLimitDialog from "src/components/guestLimit/GuestLimitDialog";
 import GuestListeningLimitDialog from "src/components/guestLimit/GuestListeningLimitDialog";
@@ -39,6 +40,7 @@ import PresenceProvider from "src/features/presence/providers/PresenceProvider";
 import NotificationProvider from "src/features/notifications/providers/NotificationProvider";
 import FavoritesSyncProvider from "src/features/favorites/providers/FavoritesSyncProvider";
 import HistorySyncProvider from "src/features/history/providers/HistorySyncProvider";
+import RecentsSyncProvider from "src/features/Recents/providers/RecentsSyncProvider";
 import { NearbySessionProvider } from "src/features/NearbySession";
 import { NetworkProvider } from "src/contexts/NetworkContext";
 import { AppConfigProvider } from "src/features/AppConfig";
@@ -123,13 +125,17 @@ const Providers = ({ children }: { children: React.ReactNode }) => {
                             <PresenceProvider>
                               <FavoritesSyncProvider>
                                 <HistorySyncProvider>
-                                  <NearbySessionProvider>
-                                    {children}
-                                    <MiniPlayerRootLayer />
-                                    <AppToast />
-                                    <GuestLimitDialog />
-                                    <GuestListeningLimitDialog />
-                                  </NearbySessionProvider>
+                                  <RecentsSyncProvider>
+                                    <NearbySessionProvider>
+                                      {children}
+                                      {/* → one layer over every screen, the full player too; touches pass through */}
+                                      <Snowfall />
+                                      <MiniPlayerRootLayer />
+                                      <AppToast />
+                                      <GuestLimitDialog />
+                                      <GuestListeningLimitDialog />
+                                    </NearbySessionProvider>
+                                  </RecentsSyncProvider>
                                 </HistorySyncProvider>
                               </FavoritesSyncProvider>
                             </PresenceProvider>
@@ -170,6 +176,7 @@ function RootLayoutNav() {
           name="player"
           options={{ animation: "slide_from_bottom", headerShown: false }}
         />
+        <Stack.Screen name="taste" options={{ animation: "slide_from_right" }} />
       </Stack>
       {/* Mounted once here (never per screen), so the recap popup can't stack. */}
       <RecapPromoGate />

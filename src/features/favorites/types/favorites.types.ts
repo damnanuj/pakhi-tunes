@@ -3,6 +3,11 @@ import type { ArtistSong } from "src/types/artistSongs.types";
 import type { ActiveTrack } from "src/features/Player/types";
 import { decodeHtmlEntities } from "src/utils/functions/decodeHtmlEntities";
 import { getSongCoverUrl } from "src/utils/functions/songImage";
+import {
+  tasteFieldsFromSong,
+  tasteFieldsFromTrack,
+  type TasteSongFields,
+} from "src/features/Taste/utils/tasteFields";
 
 export interface FavoriteSong {
   id: string;
@@ -54,7 +59,7 @@ export interface FavoriteBulkResponse {
   isSuccess: boolean;
 }
 
-export type FavoriteSongPayload = {
+export type FavoriteSongPayload = TasteSongFields & {
   songId: string;
   encryptedId?: string;
   title: string;
@@ -73,6 +78,7 @@ export function activeTrackToFavoritePayload(track: ActiveTrack): FavoriteSongPa
     title: track.title,
     artist: track.artist,
     artworkUrl: track.artworkUrl,
+    ...tasteFieldsFromTrack(track),
   };
 }
 
@@ -83,5 +89,6 @@ export function artistSongToFavoritePayload(song: ArtistSong): FavoriteSongPaylo
     title: decodeHtmlEntities(song.name),
     artist: song.artists.primary.map((a) => a.name).join(", "),
     artworkUrl: getSongCoverUrl(song.image),
+    ...tasteFieldsFromSong(song),
   };
 }

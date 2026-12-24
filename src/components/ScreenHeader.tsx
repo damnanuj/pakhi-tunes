@@ -10,14 +10,17 @@ import {
 import MyText from "src/components/MyText";
 import themeColors from "src/utils/theme/colors";
 import CircularButton from "./CircularButton";
+import HeaderSnowman from "./HeaderSnowman";
 
 export interface ScreenHeaderProps {
   /** Content for the left slot - icon, text, image, or any component */
   leftContent?: React.ReactNode;
-  /** Content for the right slot - icon(s), buttons, or any component */
+  /** Content for the right slot - icon(s), buttons, or any component. Sits just left of the snowman. */
   rightContent?: React.ReactNode;
   /** Shorthand: renders as text in the left section when provided (ignored if leftContent is set) */
   title?: string;
+  /** Shrink a long title a little before cutting it off. Default: false */
+  shrinkTitle?: boolean;
   /** Convenience: show back button on left when no leftContent. Default: false */
   showBack?: boolean;
   /** Back button icon when showBack is true. Use "down" for sheets that dismiss downward. */
@@ -34,11 +37,13 @@ export interface ScreenHeaderProps {
  * Unified header with left and right slots.
  * Pass any content (icons, text, images, components) to each slot.
  * Use title/showBack/showSettings for common patterns.
+ * The dancing snowman is always the last item on the right.
  */
 export default function ScreenHeader({
   leftContent,
   rightContent,
   title,
+  shrinkTitle = false,
   showBack = false,
   backIcon = "arrow",
   showSettings = false,
@@ -88,6 +93,8 @@ export default function ScreenHeader({
         color={themeColors.dark.onSurface}
         numberOfLines={1}
         ellipsizeMode="tail"
+        adjustsFontSizeToFit={shrinkTitle}
+        minimumFontScale={0.75}
       >
         {title}
       </MyText>
@@ -131,11 +138,10 @@ export default function ScreenHeader({
       <XStack flex={1} items="center" justify="flex-start" minW={0}>
         {renderLeft()}
       </XStack>
-      {rightSlot ? (
-        <XStack shrink={0} items="center" justify="flex-end">
-          {rightSlot}
-        </XStack>
-      ) : null}
+      <XStack shrink={0} items="center" justify="flex-end" gap={scale(10)}>
+        {rightSlot}
+        <HeaderSnowman />
+      </XStack>
     </XStack>
   );
 }

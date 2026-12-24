@@ -1,6 +1,6 @@
 import { Image } from "react-native";
 import { useRouter } from "expo-router";
-import { XStack, YStack } from "tamagui";
+import { XStack } from "tamagui";
 import { Sparkles } from "@tamagui/lucide-icons";
 import {
   scale,
@@ -17,8 +17,8 @@ const BRAND_ICON_SIZE = moderateScale(40);
 
 /**
  * Reusable header for tab screens (Home, Search, Library).
- * Shows "Pakhi Tunes" on the left; the recap shortcut (while it is open) and
- * the FREE MUSIC badge on the right.
+ * Shows "Pakhi Tunes" on the left and the recap shortcut (while it is open) on
+ * the right, next to the snowman every header has.
  */
 export default function AppHeader() {
   const router = useRouter();
@@ -47,38 +47,20 @@ export default function AppHeader() {
         </XStack>
       }
       rightContent={
-        <XStack gap={scale(10)} items="center">
-          {recapAvailable ? (
-            <CircularButton
-              onPress={() => {
-                trackRecapEvent(recapYear, "header_opened");
-                router.push("/recap");
-              }}
-              accessibilityLabel="Your recap"
-            >
-              <Sparkles
-                size={moderateScale(20)}
-                color={themeColors.dark.accent}
-              />
-            </CircularButton>
-          ) : null}
-          <CircularButton>
-            <YStack items="center" justify="center">
-              <MyText
-                fontSize={moderateScale(8)}
-                color={themeColors.dark.accent}
-              >
-                FREE
-              </MyText>
-              <MyText
-                fontSize={moderateScale(8)}
-                color={themeColors.dark.accent}
-              >
-                MUSIC
-              </MyText>
-            </YStack>
+        recapAvailable ? (
+          <CircularButton
+            onPress={() => {
+              trackRecapEvent(recapYear, "header_opened");
+              router.push("/recap");
+            }}
+            accessibilityLabel="Your recap"
+          >
+            <Sparkles
+              size={moderateScale(20)}
+              color={themeColors.dark.accent}
+            />
           </CircularButton>
-        </XStack>
+        ) : null
       }
     />
   );

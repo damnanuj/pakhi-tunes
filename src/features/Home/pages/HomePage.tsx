@@ -17,35 +17,54 @@ import NewAlbumsSection from "../components/NewAlbumsSection";
 import NewSongsSection from "../components/NewSongsSection";
 import TopArtistsSection from "../components/TopArtistsSection";
 import NearbyListeningCard from "../components/NearbyListeningCard";
-import {
-  HOME_QUERY_KEYS,
-  useHomePageQueries,
-} from "../hooks/useHomePageQueries";
+import MusicDnaCard from "src/features/Taste/components/MusicDnaCard";
+import MadeForYouRow from "src/features/Mix/components/MadeForYouRow";
+import JumpBackInGrid from "src/features/Recents/components/JumpBackInGrid";
+import BecauseYouListenedRow from "src/features/Recommendations/components/BecauseYouListenedRow";
+import NewFromArtistsRow from "src/features/Recommendations/components/NewFromArtistsRow";
+import TrendingSongsRow from "src/features/Recommendations/components/TrendingSongsRow";
+import TrendingPlaylistsRow from "src/features/Recommendations/components/TrendingPlaylistsRow";
+import { useHomeLanguages, useIsTasteLoaded } from "src/features/Taste/store/tasteStore";
+import { homeQueryKeys, useHomePageQueries } from "../hooks/useHomePageQueries";
+import { useRefreshHomeOnAppOpen } from "../store/homeRefreshStore";
 
 const SECTION_GAP = verticalScale(20);
 
 function HomeSections() {
   return (
     <>
+      <MusicDnaCard bottomGap={SECTION_GAP} />
       <View style={{ marginBottom: SECTION_GAP }}>
         <NearbyListeningCard />
       </View>
+      <JumpBackInGrid bottomGap={SECTION_GAP} />
       <View style={{ marginBottom: SECTION_GAP }}>
         <FeaturedCards />
       </View>
+      <MadeForYouRow bottomGap={SECTION_GAP} />
+      <BecauseYouListenedRow bottomGap={SECTION_GAP} />
+      {/* → kept away from Made for you: both rows carry big numbers */}
+      <TrendingSongsRow bottomGap={SECTION_GAP} />
       <View style={{ marginBottom: SECTION_GAP }}>
         <NewSongsSection />
       </View>
+      <NewFromArtistsRow bottomGap={SECTION_GAP} />
       <View style={{ marginBottom: SECTION_GAP }}>
         <NewAlbumsSection />
       </View>
+      <TrendingPlaylistsRow bottomGap={SECTION_GAP} />
       <TopArtistsSection />
     </>
   );
 }
 
 export default function HomePage() {
+  useRefreshHomeOnAppOpen();
   const isRestoring = useIsRestoring();
+  const isTasteLoaded = useIsTasteLoaded();
+  // → both saved copies must be in memory: the Home data, and who finished the Music DNA setup
+  const isReady = !isRestoring && isTasteLoaded;
+  const homeLanguages = useHomeLanguages();
   const { isOffline, bannerPhase } = useNetwork();
   const {
     hasDisplayableContent,
@@ -59,7 +78,7 @@ export default function HomePage() {
     isFetching: isAnyFetching,
   });
   const { refreshControl } = useRefreshable({
-    queryKeys: [...HOME_QUERY_KEYS],
+    queryKeys: homeQueryKeys(homeLanguages),
   });
   const scrollBottomPadding = useScrollBottomInset({
     includeTabBar: true,
@@ -69,7 +88,7 @@ export default function HomePage() {
   const isRecoveringFromOffline = bannerPhase === "reconnected";
 
   const showFallback =
-    !isRestoring &&
+    isReady &&
     !hasDisplayableContent &&
     (isOffline || (allFailedWithoutData && !isRecoveringFromOffline));
 
@@ -89,7 +108,7 @@ export default function HomePage() {
           }}
           refreshControl={showFallback ? undefined : refreshControl}
         >
-          {isRestoring || showFallback ? null : <HomeSections />}
+          {isReady && !showFallback ? <HomeSections /> : null}
         </ScrollView>
         {showFallback ? (
           <View style={styles.errorOverlay}>

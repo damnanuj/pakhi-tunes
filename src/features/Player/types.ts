@@ -12,9 +12,15 @@ export type ActiveTrack = {
   label?: string;
   /** false = no lyrics; undefined = unknown, so lyrics stay openable. */
   hasLyrics?: boolean;
+  /** Taste signals → only known when the track came from a full catalog song. */
+  language?: string;
+  artistRefs?: TasteArtistRef[];
+  albumId?: string;
 };
 
-export type NewReleasesQueueScope = "explore" | "home" | "all";
+export type TasteArtistRef = { id: string; name: string };
+
+export type NewReleasesQueueScope = "home" | "all";
 
 export type QueueSource =
   | { type: "album"; id: string; name: string }
@@ -25,6 +31,9 @@ export type QueueSource =
   | { type: "history"; name: string }
   | { type: "playlist"; id: string; name: string }
   | { type: "search" }
-  | { type: "recommendations"; seedSongId: string };
+  | { type: "recommendations"; seedSongId: string; name?: string }
+  | { type: "mix"; id: string; name: string }
+  /** `list`: "home" (the Home row) or a See all tab ("all", "punjabi") */
+  | { type: "trending"; list: string };
 
 export type RepeatMode = "off" | "one" | "all";

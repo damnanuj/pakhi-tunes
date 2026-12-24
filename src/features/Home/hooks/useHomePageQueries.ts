@@ -1,5 +1,9 @@
 import { useCallback, useMemo } from "react";
 import { useQueries } from "@tanstack/react-query";
+import { MIX_QUERY_KEY } from "src/features/Mix/queries/mixQuery";
+import { HOME_RECS_QUERY_KEY } from "src/features/Recommendations/queries/homeRecsQuery";
+import { useMyTaste } from "src/features/Taste/queries/tasteQuery";
+import { useHomeLanguages, useIsTasteLoaded } from "src/features/Taste/store/tasteStore";
 import { getNewReleaseSongs } from "src/types/newReleases.types";
 import type { GenresResponse } from "src/types/genres.types";
 import type { NewReleasesResponse } from "src/types/newReleases.types";
@@ -33,20 +37,32 @@ function hasNewReleasesSongsContent(
   return getNewReleaseSongs(data?.data?.results ?? []).length > 0;
 }
 
-export const HOME_QUERY_KEYS = [
-  getGenresHomeQueryOptions().queryKey,
-  getTopArtistsHomeQueryOptions().queryKey,
-  getNewReleasesHomeAlbumsQueryOptions().queryKey,
-  getNewReleasesHomeSongsQueryOptions().queryKey,
-] as const;
+/** Home query keys for a language set (null → default Home). */
+export function homeQueryKeys(languages: string[] | null) {
+  return [
+    getGenresHomeQueryOptions().queryKey,
+    getTopArtistsHomeQueryOptions(languages).queryKey,
+    getNewReleasesHomeAlbumsQueryOptions(languages).queryKey,
+    getNewReleasesHomeSongsQueryOptions(languages).queryKey,
+    // → personal rows refresh with the rest of Home
+    MIX_QUERY_KEY,
+    HOME_RECS_QUERY_KEY,
+  ];
+}
 
 export function useHomePageQueries() {
+  const languages = useHomeLanguages();
+  // → the languages are read from the phone first, else Home would load the default ones for nothing
+  const enabled = useIsTasteLoaded();
+  // → keeps Home languages in step with the server (DNA saved elsewhere, listening learned)
+  useMyTaste();
+
   const [genresQuery, topArtistsQuery, albumsQuery, songsQuery] = useQueries({
     queries: [
-      getGenresHomeQueryOptions(),
-      getTopArtistsHomeQueryOptions(),
-      getNewReleasesHomeAlbumsQueryOptions(),
-      getNewReleasesHomeSongsQueryOptions(),
+      { ...getGenresHomeQueryOptions(), enabled },
+      { ...getTopArtistsHomeQueryOptions(languages), enabled },
+      { ...getNewReleasesHomeAlbumsQueryOptions(languages), enabled },
+      { ...getNewReleasesHomeSongsQueryOptions(languages), enabled },
     ],
   });
 

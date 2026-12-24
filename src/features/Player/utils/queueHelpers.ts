@@ -28,11 +28,8 @@ export function sourcesMatch(
   if (!a || !b) return false;
   if (a.type !== b.type) return false;
   if (a.type === "newReleases" && b.type === "newReleases") {
-    if (a.scope !== b.scope) return false;
-    if (a.scope === "all" && b.scope === "all") {
-      return a.language === b.language;
-    }
-    return true;
+    // → same list only when scope and language match (Home carries its language set)
+    return a.scope === b.scope && (a.language ?? "") === (b.language ?? "");
   }
   if (a.type === "album" && b.type === "album") return a.id === b.id;
   if (a.type === "artist" && b.type === "artist") return a.id === b.id;
@@ -44,6 +41,8 @@ export function sourcesMatch(
   if (a.type === "recommendations" && b.type === "recommendations") {
     return a.seedSongId === b.seedSongId;
   }
+  if (a.type === "mix" && b.type === "mix") return a.id === b.id;
+  if (a.type === "trending" && b.type === "trending") return a.list === b.list;
   return false;
 }
 
@@ -77,7 +76,12 @@ export function getQueueSourceLabel(source: QueueSource | null): string {
     case "search":
       return "";
     case "recommendations":
-      return "Radio";
+      // → Home "Because you listened to X" names its queue; plain radio doesn't
+      return source.name || "Radio";
+    case "mix":
+      return source.name || "Daily Mix";
+    case "trending":
+      return "Trending songs";
     default:
       return "Your library";
   }
@@ -97,7 +101,9 @@ export function isCuratedMultiSongSource(source: QueueSource | null): boolean {
     source.type === "playlist" ||
     source.type === "favorites" ||
     source.type === "history" ||
-    source.type === "newReleases"
+    source.type === "newReleases" ||
+    source.type === "mix" ||
+    source.type === "trending"
   );
 }
 

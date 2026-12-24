@@ -40,7 +40,8 @@ export function useRefreshable(options: UseRefreshableOptions) {
           ? (Array.isArray(raw[0]) ? raw : [raw])
           : [raw];
         await Promise.all(
-          keys.map((key) => queryClient.refetchQueries({ queryKey: key }))
+          // → only what is on screen; closed pages load fresh data when opened again
+          keys.map((key) => queryClient.refetchQueries({ queryKey: key, type: "active" }))
         );
       } else {
         await options.onRefresh();
