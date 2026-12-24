@@ -4,10 +4,12 @@ import { Tabs } from "expo-router";
 import type { BottomTabBarProps } from "@react-navigation/bottom-tabs";
 import BottomTabBar from "src/components/BottomTabBar";
 import { MiniPlayer } from "src/features/Player";
+import { UpdateReadyCard } from "src/features/AppConfig";
 
 function renderTabBar(props: BottomTabBarProps) {
   return (
     <View style={{ position: "relative", width: "100%" }}>
+      <UpdateReadyCard />
       <MiniPlayer />
       <BottomTabBar {...props} />
     </View>
