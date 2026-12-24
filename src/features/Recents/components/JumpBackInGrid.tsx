@@ -10,15 +10,16 @@ import { usePlayback } from "src/features/Player/context/PlayerContext";
 import { usePlayerStore } from "src/features/Player/store/playerStore";
 import { PlayingArtworkIndicator } from "src/features/ArtistSongs/components/PlayingArtworkIndicator";
 import { navigateToLibraryTab } from "src/features/Library/utils/navigateToLibraryTab";
-import { useRecentContextsStore } from "../store/recentContextsStore";
+import { MAX_RECENT_CONTEXTS, useRecentContextsStore } from "../store/recentContextsStore";
 import type { RecentContext, RecentContextKind } from "../types/recents.types";
 import { recentContextKey } from "../utils/recentContext";
 
-const MAX_TILES = 8;
 const MIN_TILES = 2;
 const SIDE_PADDING = scale(20);
 const GAP = scale(10);
 const TILE_WIDTH = (SCREEN_WIDTH - SIDE_PADDING * 2 - GAP) / 2;
+// → an odd last tile spans both columns, so the grid never shows a gap
+const WIDE_TILE_WIDTH = TILE_WIDTH * 2 + GAP;
 const TILE_HEIGHT = moderateScale(58);
 const RADIUS = moderateScale(10);
 
@@ -75,10 +76,12 @@ const JumpBackInTile = memo(function JumpBackInTile({
   context,
   isActive,
   isPlaying,
+  wide = false,
 }: {
   context: RecentContext;
   isActive: boolean;
   isPlaying: boolean;
+  wide?: boolean;
 }) {
   const router = useRouter();
   const { playSongFromQueue } = usePlayback();
@@ -126,7 +129,7 @@ const JumpBackInTile = memo(function JumpBackInTile({
       accessibilityLabel={`${context.name}, ${caption}`}
       accessibilityHint="Long press to remove from Jump back in"
       style={({ pressed }) => ({
-        width: TILE_WIDTH,
+        width: wide ? WIDE_TILE_WIDTH : TILE_WIDTH,
         height: TILE_HEIGHT,
         borderRadius: RADIUS,
         overflow: "hidden",
@@ -142,7 +145,7 @@ const JumpBackInTile = memo(function JumpBackInTile({
           fontSize={moderateScale(12.5)}
           weight="700"
           color={isActive ? accent : onSurface}
-          numberOfLines={2}
+          numberOfLines={wide ? 1 : 2}
           style={{ lineHeight: moderateScale(15) }}
         >
           {decodeHtmlEntities(context.name)}
@@ -157,13 +160,15 @@ const JumpBackInTile = memo(function JumpBackInTile({
 
 /**
  * Home → "Jump back in": recent albums, playlists, artists, mixes and songs
- * from this device, as a 2-column shortcut grid. Hidden below 2 tiles.
+ * from this device, as a 2-column shortcut grid (6 tiles, 3 rows max). With an odd
+ * count the last tile spans the full width. Hidden below 2 tiles.
  */
 export default function JumpBackInGrid({ bottomGap = 0 }: { bottomGap?: number }) {
   const contexts = useRecentContextsStore((s) => s.contexts);
   const activeKey = usePlayerStore((s) => recentContextKey(s.queueSource, s.activeTrack?.id));
   const isPlaying = usePlayerStore((s) => s.isPlaying);
-  const tiles = contexts.slice(0, MAX_TILES);
+  // → newest first; older devices may still hold more until the next play trims them
+  const tiles = contexts.slice(0, MAX_RECENT_CONTEXTS);
 
   if (tiles.length < MIN_TILES) return null;
 
@@ -178,12 +183,13 @@ export default function JumpBackInGrid({ bottomGap = 0 }: { bottomGap?: number }
         Jump back in
       </MyText>
       <View style={{ flexDirection: "row", flexWrap: "wrap", gap: GAP }}>
-        {tiles.map((context) => (
+        {tiles.map((context, index) => (
           <JumpBackInTile
             key={context.key}
             context={context}
             isActive={context.key === activeKey}
             isPlaying={isPlaying}
+            wide={tiles.length % 2 === 1 && index === tiles.length - 1}
           />
         ))}
       </View>

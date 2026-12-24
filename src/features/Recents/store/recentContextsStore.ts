@@ -4,7 +4,8 @@ import { createJSONStorage, persist } from "zustand/middleware";
 import type { NewRecentContext, RecentContext } from "../types/recents.types";
 
 const STORAGE_KEY = "pakhi-recent-contexts";
-const MAX_CONTEXTS = 16;
+// → Jump back in shows 6 at most: a 7th play pushes the oldest out
+export const MAX_RECENT_CONTEXTS = 6;
 
 type RecentContextsState = {
   /** Newest first */
@@ -29,7 +30,7 @@ export const useRecentContextsStore = create<RecentContextsState>()(
           contexts: [
             { ...context, playedAtMs: Date.now() },
             ...state.contexts.filter((item) => item.key !== context.key),
-          ].slice(0, MAX_CONTEXTS),
+          ].slice(0, MAX_RECENT_CONTEXTS),
         })),
       remove: (key) =>
         set((state) => ({ contexts: state.contexts.filter((item) => item.key !== key) })),
