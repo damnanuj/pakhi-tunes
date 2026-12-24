@@ -24,7 +24,7 @@ import JumpBackInGrid from "src/features/Recents/components/JumpBackInGrid";
 import BecauseYouListenedRow from "src/features/Recommendations/components/BecauseYouListenedRow";
 import NewFromArtistsRow from "src/features/Recommendations/components/NewFromArtistsRow";
 import TrendingPlaylistsRow from "src/features/Recommendations/components/TrendingPlaylistsRow";
-import { useHomeLanguages } from "src/features/Taste/store/tasteStore";
+import { useHomeLanguages, useIsTasteLoaded } from "src/features/Taste/store/tasteStore";
 import { homeQueryKeys, useHomePageQueries } from "../hooks/useHomePageQueries";
 
 const SECTION_GAP = verticalScale(20);
@@ -57,6 +57,9 @@ function HomeSections() {
 
 export default function HomePage() {
   const isRestoring = useIsRestoring();
+  const isTasteLoaded = useIsTasteLoaded();
+  // → both saved copies must be in memory: the Home data, and who finished the Music DNA setup
+  const isReady = !isRestoring && isTasteLoaded;
   const homeLanguages = useHomeLanguages();
   const { isOffline, bannerPhase } = useNetwork();
   const {
@@ -81,7 +84,7 @@ export default function HomePage() {
   const isRecoveringFromOffline = bannerPhase === "reconnected";
 
   const showFallback =
-    !isRestoring &&
+    isReady &&
     !hasDisplayableContent &&
     (isOffline || (allFailedWithoutData && !isRecoveringFromOffline));
 
@@ -101,7 +104,7 @@ export default function HomePage() {
           }}
           refreshControl={showFallback ? undefined : refreshControl}
         >
-          {isRestoring || showFallback ? null : <HomeSections />}
+          {isReady && !showFallback ? <HomeSections /> : null}
         </ScrollView>
         {showFallback ? (
           <View style={styles.errorOverlay}>

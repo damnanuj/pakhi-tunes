@@ -3,9 +3,14 @@ import { Image, StyleSheet, View } from "react-native";
 import { LinearGradient } from "expo-linear-gradient";
 import Svg, { Circle, Defs, Pattern, RadialGradient, Rect, Stop } from "react-native-svg";
 import MyText from "src/components/MyText";
-import { moderateScale } from "src/utils/functions/dimensions";
+import { moderateScale, scale } from "src/utils/functions/dimensions";
 import { getSongCoverUrl } from "src/utils/functions/songImage";
 import type { ArtistSong } from "src/types/artistSongs.types";
+
+// → shared with MadeForYouSkeleton, so loading looks exactly like the cards
+export const MIX_CARD_WIDTH = scale(150);
+export const MIX_CARD_GAP = scale(14);
+export const MIX_CARD_RADIUS = moderateScale(12);
 
 // → fixed colour per mix, so Daily Mix 1 always looks the same: deep violet · teal · coral-red
 const MIX_COLOURS = [
@@ -51,7 +56,7 @@ export default function MixCardArt({ mixKey, songs, size }: Props) {
   const glowId = `mix-glow-${mixKey}`;
 
   return (
-    <View style={{ width: size, height: size, borderRadius: moderateScale(12), overflow: "hidden" }}>
+    <View style={{ width: size, height: size, borderRadius: MIX_CARD_RADIUS, overflow: "hidden" }}>
       <LinearGradient colors={[from, to]} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={StyleSheet.absoluteFill} />
 
       <Svg width={size} height={size} style={StyleSheet.absoluteFill}>

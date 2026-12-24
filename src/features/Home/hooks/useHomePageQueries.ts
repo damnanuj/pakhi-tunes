@@ -1,7 +1,7 @@
 import { useCallback, useMemo } from "react";
 import { useQueries } from "@tanstack/react-query";
 import { useMyTaste } from "src/features/Taste/queries/tasteQuery";
-import { useHomeLanguages } from "src/features/Taste/store/tasteStore";
+import { useHomeLanguages, useIsTasteLoaded } from "src/features/Taste/store/tasteStore";
 import { getNewReleaseSongs } from "src/types/newReleases.types";
 import type { GenresResponse } from "src/types/genres.types";
 import type { NewReleasesResponse } from "src/types/newReleases.types";
@@ -49,15 +49,17 @@ export function homeQueryKeys(languages: string[] | null) {
 
 export function useHomePageQueries() {
   const languages = useHomeLanguages();
+  // → the languages are read from the phone first, else Home would load the default ones for nothing
+  const enabled = useIsTasteLoaded();
   // → keeps Home languages in step with the server (DNA saved elsewhere, listening learned)
   useMyTaste();
 
   const [genresQuery, topArtistsQuery, albumsQuery, songsQuery] = useQueries({
     queries: [
-      getGenresHomeQueryOptions(),
-      getTopArtistsHomeQueryOptions(languages),
-      getNewReleasesHomeAlbumsQueryOptions(languages),
-      getNewReleasesHomeSongsQueryOptions(languages),
+      { ...getGenresHomeQueryOptions(), enabled },
+      { ...getTopArtistsHomeQueryOptions(languages), enabled },
+      { ...getNewReleasesHomeAlbumsQueryOptions(languages), enabled },
+      { ...getNewReleasesHomeSongsQueryOptions(languages), enabled },
     ],
   });
 

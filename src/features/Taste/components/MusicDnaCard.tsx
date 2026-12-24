@@ -1,21 +1,17 @@
-import { Image, Pressable, View } from "react-native";
+import { Pressable, View } from "react-native";
 import { useRouter } from "expo-router";
 import { useQuery } from "@tanstack/react-query";
-import { ArrowRight, Plus } from "@tamagui/lucide-icons";
+import { ArrowRight } from "@tamagui/lucide-icons";
 import { XStack, YStack } from "tamagui";
 import MyText from "src/components/MyText";
 import themeColors from "src/utils/theme/colors";
 import { moderateScale, scale, verticalScale } from "src/utils/functions/dimensions";
 import { getTopArtistsHomeQueryOptions } from "src/features/Home/queries/homeCatalogQuery";
 import { useMyTaste } from "../queries/tasteQuery";
-import { useHomeLanguages, useIsTasteCompleted } from "../store/tasteStore";
+import MusicDnaSkeleton from "../skeletons/MusicDnaSkeleton";
+import { useHomeLanguages, useIsTasteCompleted, useTasteListener } from "../store/tasteStore";
+import DnaFacePile, { DNA_FACE_COUNT } from "./DnaFacePile";
 
-const FACE = moderateScale(32);
-// → each face slides this far under the previous one
-const OVERLAP = moderateScale(10);
-const FACE_COUNT = 5;
-const RING = 2;
-const RINGED = FACE + RING * 2;
 const BUTTON = moderateScale(36);
 
 /**
@@ -24,34 +20,36 @@ const BUTTON = moderateScale(36);
  * a short line and a round yellow arrow button.
  * Gone once the setup is completed (skipping keeps it). Editing later lives in
  * Profile → Your taste.
+ *
+ * Someone who finished the setup never sees it, not even while loading:
+ * - done → nothing · not done → the card, its faces pulse until they load
+ * - not known yet → a new guest gets the skeleton (guests can't have finished it
+ *   elsewhere); a signed-in listener gets nothing until the server answers
  */
 export default function MusicDnaCard({ bottomGap = 0 }: { bottomGap?: number }) {
   const router = useRouter();
-  const isCompleted = useIsTasteCompleted();
+  const isGuest = useTasteListener() === "guest";
   const languages = useHomeLanguages();
   // → keeps the local flag in step with the server (e.g. finished on another device)
-  useMyTaste();
-  const { data } = useQuery({ ...getTopArtistsHomeQueryOptions(languages), enabled: !isCompleted });
+  const taste = useMyTaste();
+  const savedCompleted = useIsTasteCompleted();
+  const isCompleted = taste.data?.isCompleted ?? savedCompleted;
+  const { data, isPending } = useQuery({
+    ...getTopArtistsHomeQueryOptions(languages),
+    enabled: isCompleted === false || (isCompleted === undefined && isGuest),
+  });
 
   if (isCompleted) return null;
+  if (isCompleted === undefined) {
+    if (!isGuest) return null;
+    if (taste.isPending && taste.fetchStatus !== "paused") return <MusicDnaSkeleton bottomGap={bottomGap} />;
+  }
 
-  const { accent, onAccent, surface, surfaceSecondary, onSurface, textMuted } = themeColors.dark;
-  const artists = (data?.data?.results ?? []).filter((artist) => artist.image).slice(0, FACE_COUNT);
-  // → placeholders keep the pile's shape while the faces load
-  const faces: (string | null)[] = artists.length
-    ? artists.map((artist) => artist.image)
-    : Array(FACE_COUNT).fill(null);
-
-  // → a ring in the card colour separates the overlapping circles
-  const ringStyle = (index: number) => ({
-    width: RINGED,
-    height: RINGED,
-    borderRadius: RINGED / 2,
-    marginLeft: index === 0 ? 0 : -OVERLAP,
-    backgroundColor: surface,
-    padding: RING,
-    zIndex: FACE_COUNT + 1 - index,
-  });
+  const { accent, onAccent, surface, onSurface, textMuted } = themeColors.dark;
+  const faces = (data?.data?.results ?? [])
+    .map((artist) => artist.image)
+    .filter(Boolean)
+    .slice(0, DNA_FACE_COUNT);
 
   return (
     <Pressable
@@ -66,38 +64,7 @@ export default function MusicDnaCard({ bottomGap = 0 }: { bottomGap?: number }) 
           py={verticalScale(12)}
           style={{ borderRadius: moderateScale(18), backgroundColor: surface, opacity: pressed ? 0.88 : 1 }}
         >
-          <XStack items="center">
-            {faces.map((uri, index) => (
-              <View key={index} style={ringStyle(index)}>
-                <View
-                  style={{
-                    width: FACE,
-                    height: FACE,
-                    borderRadius: FACE / 2,
-                    overflow: "hidden",
-                    backgroundColor: surfaceSecondary,
-                  }}
-                >
-                  {uri ? <Image source={{ uri }} style={{ width: FACE, height: FACE }} resizeMode="cover" /> : null}
-                </View>
-              </View>
-            ))}
-            {/* → "…and you pick the rest" */}
-            <View style={ringStyle(faces.length)}>
-              <View
-                style={{
-                  width: FACE,
-                  height: FACE,
-                  borderRadius: FACE / 2,
-                  backgroundColor: accent,
-                  alignItems: "center",
-                  justifyContent: "center",
-                }}
-              >
-                <Plus size={moderateScale(16)} color={onAccent} />
-              </View>
-            </View>
-          </XStack>
+          <DnaFacePile images={faces} loading={isPending} />
 
           <XStack items="center" gap={scale(12)} mt={verticalScale(10)}>
             <YStack flex={1} gap={verticalScale(2)} style={{ minWidth: 0 }}>

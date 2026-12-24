@@ -13,9 +13,10 @@ import { sourcesMatch } from "src/features/Player/utils/queueHelpers";
 import { useMixes } from "../queries/mixQuery";
 import { mixSource } from "../services/mix.service";
 import type { Mix } from "../types/mix.types";
-import MixCardArt from "./MixCardArt";
+import { useShowRowSkeleton } from "src/features/Home/store/homeRowsStore";
+import MadeForYouSkeleton from "../skeletons/MadeForYouSkeleton";
+import MixCardArt, { MIX_CARD_GAP, MIX_CARD_WIDTH } from "./MixCardArt";
 
-const CARD_WIDTH = scale(150);
 const PLAY_SIZE = moderateScale(38);
 
 function MixCard({ mix }: { mix: Mix }) {
@@ -39,10 +40,10 @@ function MixCard({ mix }: { mix: Mix }) {
   return (
     <Pressable
       onPress={() => router.push(`/home/mix/${mix.key}` as never)}
-      style={({ pressed }) => ({ width: CARD_WIDTH, opacity: pressed ? 0.9 : 1 })}
+      style={({ pressed }) => ({ width: MIX_CARD_WIDTH, opacity: pressed ? 0.9 : 1 })}
     >
       <View>
-        <MixCardArt mixKey={mix.key} songs={mix.songs} size={CARD_WIDTH} />
+        <MixCardArt mixKey={mix.key} songs={mix.songs} size={MIX_CARD_WIDTH} />
         <Pressable
           onPress={onPlay}
           hitSlop={8}
@@ -94,12 +95,17 @@ function MixCard({ mix }: { mix: Mix }) {
 
 /**
  * Home → "Made for you": the listener's 3 Daily Mixes.
- * Hidden until a song was listened to for 30s (the server says isLocked).
+ * Hidden until a song was listened to for 30s (the server says isLocked);
+ * the skeleton shows only for listeners who had mixes before.
  */
 export default function MadeForYouRow({ bottomGap = 0 }: { bottomGap?: number }) {
-  const { data } = useMixes();
+  const query = useMixes();
+  const { data } = query;
   const mixes = data?.isLocked ? [] : (data?.mixes ?? []);
 
+  const showSkeleton = useShowRowSkeleton("mixes", query, mixes.length > 0);
+
+  if (showSkeleton) return <MadeForYouSkeleton bottomGap={bottomGap} />;
   if (!mixes.length) return null;
 
   return (
@@ -116,7 +122,7 @@ export default function MadeForYouRow({ bottomGap = 0 }: { bottomGap?: number })
       <ScrollView
         horizontal
         showsHorizontalScrollIndicator={false}
-        contentContainerStyle={{ paddingHorizontal: scale(20), gap: scale(14) }}
+        contentContainerStyle={{ paddingHorizontal: scale(20), gap: MIX_CARD_GAP }}
       >
         {mixes.map((mix) => (
           <MixCard key={mix.key} mix={mix} />

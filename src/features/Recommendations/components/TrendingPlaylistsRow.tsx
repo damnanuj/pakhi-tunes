@@ -4,15 +4,16 @@ import { useRouter } from "expo-router";
 import { XStack, YStack } from "tamagui";
 import MyText from "src/components/MyText";
 import themeColors from "src/utils/theme/colors";
-import { moderateScale, scale, verticalScale } from "src/utils/functions/dimensions";
+import { moderateScale } from "src/utils/functions/dimensions";
 import { useTrendingPlaylists } from "../queries/homeRecsQuery";
 import { useRefetchStaleOnFocus } from "../hooks/useRefetchStaleOnFocus";
 import type { TrendingPlaylist } from "../types/homeRecs.types";
+import { TrendingPlaylistsRowSkeleton } from "../skeletons/TrendingPlaylistsSkeleton";
+import { ROW_SIDE, TRENDING_LAYOUT } from "../utils/rowLayout";
 import { PlaylistDeckCard } from "./PlaylistDeckCard";
 
 const MIN_ITEMS = 3;
-const COVER = moderateScale(132);
-const GAP = scale(14);
+const { cover: COVER, gap: GAP, titleGap: TITLE_GAP } = TRENDING_LAYOUT;
 
 /**
  * Home → "Trending playlists": trending playlists of the listener's languages,
@@ -38,11 +39,15 @@ export default function TrendingPlaylistsRow({ bottomGap = 0 }: { bottomGap?: nu
     [router]
   );
 
+  // → every listener has this row, so it always gets a skeleton
+  if (query.isPending && query.fetchStatus !== "paused") {
+    return <TrendingPlaylistsRowSkeleton bottomGap={bottomGap} />;
+  }
   if (playlists.length < MIN_ITEMS) return null;
 
   return (
     <YStack style={{ marginBottom: bottomGap }}>
-      <XStack justify="space-between" items="center" mb={verticalScale(12)} px={scale(20)}>
+      <XStack justify="space-between" items="center" mb={TITLE_GAP} px={ROW_SIDE}>
         <MyText fontSize={moderateScale(18)} fontWeight="600" color={themeColors.dark.onSurface}>
           Trending playlists
         </MyText>
@@ -55,7 +60,7 @@ export default function TrendingPlaylistsRow({ bottomGap = 0 }: { bottomGap?: nu
       <ScrollView
         horizontal
         showsHorizontalScrollIndicator={false}
-        contentContainerStyle={{ paddingHorizontal: scale(20), gap: GAP }}
+        contentContainerStyle={{ paddingHorizontal: ROW_SIDE, gap: GAP }}
       >
         {playlists.map((playlist) => (
           <PlaylistDeckCard key={playlist.id} playlist={playlist} coverSize={COVER} onOpen={onOpen} />

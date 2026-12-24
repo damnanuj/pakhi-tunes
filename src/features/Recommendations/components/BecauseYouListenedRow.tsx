@@ -15,16 +15,22 @@ import type { QueueSource } from "src/features/Player/types";
 import { PlayingArtworkIndicator } from "src/features/ArtistSongs/components/PlayingArtworkIndicator";
 import { useRefetchStaleOnFocus } from "../hooks/useRefetchStaleOnFocus";
 import { useBecauseYouListened } from "../queries/homeRecsQuery";
+import { useShowRowSkeleton } from "src/features/Home/store/homeRowsStore";
+import { BecauseYouListenedSkeleton } from "../skeletons/PersonalRowSkeletons";
 import type { BecauseSeed, BecauseSong } from "../types/homeRecs.types";
+import { BECAUSE_LAYOUT, ROW_SIDE } from "../utils/rowLayout";
 
 const MIN_SONGS = 4;
-const SIDE = scale(20);
-const BANNER_RADIUS = moderateScale(18);
-const SEED_COVER = moderateScale(72);
-const PLAY_SIZE = moderateScale(44);
-// → smaller than the mix cards on purpose, so the two rows never look alike
-const CARD = scale(96);
-const CARD_RADIUS = moderateScale(12);
+const {
+  bannerRadius: BANNER_RADIUS,
+  bannerPadding: BANNER_PADDING,
+  seedCover: SEED_COVER,
+  playSize: PLAY_SIZE,
+  card: CARD,
+  cardRadius: CARD_RADIUS,
+  gap: GAP,
+  railTop: RAIL_TOP,
+} = BECAUSE_LAYOUT;
 const RING = moderateScale(2);
 
 /** → the history artwork is a small thumb; ask for the big one when the url allows */
@@ -115,7 +121,7 @@ function SeedBanner({
   return (
     <View
       style={{
-        marginHorizontal: SIDE,
+        marginHorizontal: ROW_SIDE,
         borderRadius: BANNER_RADIUS,
         overflow: "hidden",
         backgroundColor: surface,
@@ -129,7 +135,7 @@ function SeedBanner({
         style={StyleSheet.absoluteFill}
       />
 
-      <XStack items="center" gap={scale(14)} p={scale(14)}>
+      <XStack items="center" gap={scale(14)} p={BANNER_PADDING}>
         <View
           style={{
             width: SEED_COVER,
@@ -184,7 +190,7 @@ function SeedBanner({
 /**
  * Home → "Because you listened to X": a banner for the seed song and a rail of
  * smaller covers, each with a short reason. Never repeats the Daily Mixes.
- * Hidden until there is a seed.
+ * Hidden until there is a seed; the skeleton shows only for listeners who had the row before.
  */
 export default function BecauseYouListenedRow({ bottomGap = 0 }: { bottomGap?: number }) {
   const query = useBecauseYouListened();
@@ -218,6 +224,9 @@ export default function BecauseYouListenedRow({ bottomGap = 0 }: { bottomGap?: n
     void playSongFromQueue(songs, 0, source);
   }, [isThisQueue, playSongFromQueue, songs, source, togglePlayPause]);
 
+  const showSkeleton = useShowRowSkeleton("because", query, songs.length >= MIN_SONGS);
+
+  if (showSkeleton) return <BecauseYouListenedSkeleton bottomGap={bottomGap} />;
   if (!seed || !source || songs.length < MIN_SONGS) return null;
 
   return (
@@ -226,8 +235,8 @@ export default function BecauseYouListenedRow({ bottomGap = 0 }: { bottomGap?: n
       <ScrollView
         horizontal
         showsHorizontalScrollIndicator={false}
-        style={{ marginTop: verticalScale(14) }}
-        contentContainerStyle={{ paddingHorizontal: SIDE, gap: scale(12) }}
+        style={{ marginTop: RAIL_TOP }}
+        contentContainerStyle={{ paddingHorizontal: ROW_SIDE, gap: GAP }}
       >
         {songs.map((song, index) => (
           <BecauseCard key={song.id} song={song} index={index} songs={songs} source={source} />

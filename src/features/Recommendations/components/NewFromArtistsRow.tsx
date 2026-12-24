@@ -13,14 +13,20 @@ import type { QueueSource } from "src/features/Player/types";
 import { PlayingArtworkIndicator } from "src/features/ArtistSongs/components/PlayingArtworkIndicator";
 import type { ArtistSong } from "src/types/artistSongs.types";
 import { useNewFromArtists } from "../queries/homeRecsQuery";
+import { useShowRowSkeleton } from "src/features/Home/store/homeRowsStore";
+import { NewFromArtistsSkeleton } from "../skeletons/PersonalRowSkeletons";
 import type { NewRelease } from "../types/homeRecs.types";
+import { RELEASE_LAYOUT, ROW_SIDE } from "../utils/rowLayout";
 
 const MIN_ITEMS = 3;
-const CARD_WIDTH = scale(280);
-const CARD_HEIGHT = moderateScale(112);
-const GAP = scale(12);
-const RADIUS = moderateScale(14);
-const AVATAR = moderateScale(22);
+const {
+  width: CARD_WIDTH,
+  height: CARD_HEIGHT,
+  gap: GAP,
+  radius: RADIUS,
+  avatar: AVATAR,
+  titleGap: TITLE_GAP,
+} = RELEASE_LAYOUT;
 // → up to two weeks old gets the NEW pill
 const NEW_PILL_DAYS = 14;
 const DAY_MS = 24 * 60 * 60 * 1000;
@@ -136,11 +142,12 @@ const ReleaseCard = memo(function ReleaseCard({
 /**
  * Home → "New from your artists": the last 60 days of releases by DNA,
  * favourite and just-played artists, as wide cards. Songs play, albums open.
- * Hidden below 3 releases.
+ * Hidden below 3 releases; the skeleton shows only for listeners who had the row before.
  */
 export default function NewFromArtistsRow({ bottomGap = 0 }: { bottomGap?: number }) {
   const router = useRouter();
-  const { data } = useNewFromArtists();
+  const query = useNewFromArtists();
+  const { data } = query;
   const { playSongFromQueue, togglePlayPause } = usePlayback();
   const releases = useMemo(() => data?.results ?? [], [data]);
   // → tapping a song plays every song of the row, starting there
@@ -165,6 +172,9 @@ export default function NewFromArtistsRow({ bottomGap = 0 }: { bottomGap?: numbe
     [playSongFromQueue, router, songs, togglePlayPause]
   );
 
+  const showSkeleton = useShowRowSkeleton("newFromArtists", query, releases.length >= MIN_ITEMS);
+
+  if (showSkeleton) return <NewFromArtistsSkeleton bottomGap={bottomGap} />;
   if (releases.length < MIN_ITEMS) return null;
 
   return (
@@ -173,8 +183,8 @@ export default function NewFromArtistsRow({ bottomGap = 0 }: { bottomGap?: numbe
         fontSize={moderateScale(18)}
         fontWeight="600"
         color={themeColors.dark.onSurface}
-        mb={verticalScale(14)}
-        px={scale(20)}
+        mb={TITLE_GAP}
+        px={ROW_SIDE}
       >
         New from your artists
       </MyText>
@@ -183,7 +193,7 @@ export default function NewFromArtistsRow({ bottomGap = 0 }: { bottomGap?: numbe
         showsHorizontalScrollIndicator={false}
         snapToInterval={CARD_WIDTH + GAP}
         decelerationRate="fast"
-        contentContainerStyle={{ paddingHorizontal: scale(20), gap: GAP }}
+        contentContainerStyle={{ paddingHorizontal: ROW_SIDE, gap: GAP }}
       >
         {releases.map((release) => (
           <ReleaseCard key={`${release.type}:${release.id}`} release={release} onOpen={onOpen} />

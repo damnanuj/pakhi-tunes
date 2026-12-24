@@ -1,7 +1,9 @@
 import { ScrollView, View } from "react-native";
+import { XStack, YStack } from "tamagui";
 import SkeletonPlaceholder from "src/components/SkeletonPlaceholder";
 import { moderateScale, scale, verticalScale } from "src/utils/functions/dimensions";
 import { DECK_DEPTH, DECK_RADIUS, DECK_STEP } from "../components/PlaylistDeckCard";
+import { ROW_SIDE, TRENDING_LAYOUT } from "../utils/rowLayout";
 
 // → the cards behind fade out the further back they sit, like the real deck
 const BACK_OPACITY = [0.55, 0.3];
@@ -56,5 +58,29 @@ export function TrendingTabsSkeleton() {
         <SkeletonPlaceholder key={i} width={width} height={PILL_HEIGHT} borderRadius={moderateScale(12)} />
       ))}
     </ScrollView>
+  );
+}
+
+/** The whole Home row while loading: title, See All and three decks. */
+export function TrendingPlaylistsRowSkeleton({ bottomGap = 0 }: { bottomGap?: number }) {
+  const { cover, gap, titleGap } = TRENDING_LAYOUT;
+
+  return (
+    <YStack style={{ marginBottom: bottomGap }}>
+      <XStack justify="space-between" items="center" mb={titleGap} px={ROW_SIDE}>
+        <SkeletonPlaceholder width={scale(160)} height={moderateScale(18)} borderRadius={moderateScale(4)} />
+        <SkeletonPlaceholder width={scale(52)} height={moderateScale(14)} borderRadius={moderateScale(4)} />
+      </XStack>
+      <ScrollView
+        horizontal
+        scrollEnabled={false}
+        showsHorizontalScrollIndicator={false}
+        contentContainerStyle={{ paddingHorizontal: ROW_SIDE, gap }}
+      >
+        {Array.from({ length: 3 }, (_, i) => (
+          <PlaylistDeckSkeleton key={i} coverSize={cover} />
+        ))}
+      </ScrollView>
+    </YStack>
   );
 }
