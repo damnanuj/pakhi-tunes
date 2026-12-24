@@ -49,7 +49,8 @@ const BecauseCard = memo(function BecauseCard({
 }) {
   const { playSongFromQueue, togglePlayPause } = usePlayback();
   const isActive = usePlayerStore((s) => s.activeTrack?.id === song.id);
-  const isPlaying = usePlayerStore((s) => s.isPlaying);
+  // → only the playing card redraws on play / pause
+  const isPlaying = usePlayerStore((s) => s.isPlaying && s.activeTrack?.id === song.id);
   const { accent, onSurface, surfaceSecondary } = themeColors.dark;
   const cover = getSongCoverUrl(song.image, "500x500");
 
@@ -80,7 +81,7 @@ const BecauseCard = memo(function BecauseCard({
         }}
       >
         {cover ? <Image source={{ uri: cover }} style={styles.fill} resizeMode="cover" /> : null}
-        {isActive && isPlaying ? (
+        {isPlaying ? (
           <PlayingArtworkIndicator size={CARD - RING * 2} borderRadius={CARD_RADIUS - RING} />
         ) : null}
       </View>
@@ -213,7 +214,7 @@ export default function BecauseYouListenedRow({ bottomGap = 0 }: { bottomGap?: n
     [seed]
   );
   const isThisQueue = usePlayerStore((s) => sourcesMatch(s.queueSource, source));
-  const isPlaying = usePlayerStore((s) => s.isPlaying);
+  const isQueuePlaying = usePlayerStore((s) => s.isPlaying && sourcesMatch(s.queueSource, source));
 
   const onPlayAll = useCallback(() => {
     if (!source) return;
@@ -231,7 +232,7 @@ export default function BecauseYouListenedRow({ bottomGap = 0 }: { bottomGap?: n
 
   return (
     <YStack style={{ marginBottom: bottomGap }}>
-      <SeedBanner seed={seed} count={songs.length} showPause={isThisQueue && isPlaying} onPlay={onPlayAll} />
+      <SeedBanner seed={seed} count={songs.length} showPause={isQueuePlaying} onPlay={onPlayAll} />
       <ScrollView
         horizontal
         showsHorizontalScrollIndicator={false}

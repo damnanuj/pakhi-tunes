@@ -24,8 +24,8 @@ function MixCard({ mix }: { mix: Mix }) {
   const { playSongFromQueue, togglePlayPause } = usePlayback();
   const source = useMemo(() => mixSource(mix), [mix]);
   const isThisQueue = usePlayerStore((s) => sourcesMatch(s.queueSource, source));
-  const isPlaying = usePlayerStore((s) => s.isPlaying);
-  const showPause = isThisQueue && isPlaying;
+  // → only the playing mix redraws on play / pause
+  const showPause = usePlayerStore((s) => s.isPlaying && sourcesMatch(s.queueSource, source));
   const Icon = showPause ? Pause : Play;
   const { accent, onAccent, onSurface, textMuted } = themeColors.dark;
 

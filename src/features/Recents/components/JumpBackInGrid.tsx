@@ -139,7 +139,7 @@ const JumpBackInTile = memo(function JumpBackInTile({
         opacity: pressed ? 0.85 : 1,
       })}
     >
-      <TileArtwork context={context} isPlaying={isActive && isPlaying} />
+      <TileArtwork context={context} isPlaying={isPlaying} />
       <YStack flex={1} px={scale(10)} gap={verticalScale(2)}>
         <MyText
           fontSize={moderateScale(12.5)}
@@ -188,7 +188,8 @@ export default function JumpBackInGrid({ bottomGap = 0 }: { bottomGap?: number }
             key={context.key}
             context={context}
             isActive={context.key === activeKey}
-            isPlaying={isPlaying}
+            // → only the playing tile redraws on play / pause
+            isPlaying={isPlaying && context.key === activeKey}
             wide={tiles.length % 2 === 1 && index === tiles.length - 1}
           />
         ))}

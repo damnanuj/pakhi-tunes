@@ -58,7 +58,8 @@ const ReleaseCard = memo(function ReleaseCard({
   onOpen: (release: NewRelease) => void;
 }) {
   const isActive = usePlayerStore((s) => Boolean(release.song) && s.activeTrack?.id === release.id);
-  const isPlaying = usePlayerStore((s) => s.isPlaying);
+  // → only the playing card redraws on play / pause
+  const isPlaying = usePlayerStore((s) => s.isPlaying && s.activeTrack?.id === release.id);
   const { accent, onAccent, onSurface, surface, surfaceSecondary, textMuted } = themeColors.dark;
   const cover = getSongCoverUrl(release.image, "500x500");
   const avatar = getSongCoverUrl(release.artist.image ?? [], "150x150");
