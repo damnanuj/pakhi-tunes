@@ -1,6 +1,6 @@
 import { memo } from "react";
 import { Image, Pressable, View } from "react-native";
-import { Check } from "@tamagui/lucide-icons";
+import { Check, Music, User } from "@tamagui/lucide-icons";
 import MyText from "src/components/MyText";
 import themeColors from "src/utils/theme/colors";
 import { moderateScale, verticalScale } from "src/utils/functions/dimensions";
@@ -18,6 +18,7 @@ type Props = {
 function TasteOptionCard({ name, subtitle, imageUrl, round, selected, onPress }: Props) {
   const { accent, onAccent, onSurface, textMuted, surface } = themeColors.dark;
   const radius = round ? 999 : moderateScale(12);
+  const FallbackIcon = round ? User : Music;
 
   return (
     <Pressable onPress={onPress} style={{ flex: 1, alignItems: "center" }}>
@@ -34,11 +35,25 @@ function TasteOptionCard({ name, subtitle, imageUrl, round, selected, onPress }:
               opacity: pressed ? 0.8 : 1,
             }}
           >
-            <Image
-              source={imageUrl ? { uri: imageUrl } : undefined}
-              style={{ width: "100%", height: "100%", borderRadius: radius, backgroundColor: surface }}
-              resizeMode="cover"
-            />
+            {imageUrl ? (
+              <Image
+                source={{ uri: imageUrl }}
+                style={{ width: "100%", height: "100%", borderRadius: radius, backgroundColor: surface }}
+                resizeMode="cover"
+              />
+            ) : (
+              <View
+                style={{
+                  flex: 1,
+                  borderRadius: radius,
+                  backgroundColor: surface,
+                  alignItems: "center",
+                  justifyContent: "center",
+                }}
+              >
+                <FallbackIcon size={moderateScale(32)} color={textMuted} />
+              </View>
+            )}
             {selected ? (
               <View
                 style={{
