@@ -16,7 +16,7 @@ export const GENRE_CARD_IMAGES: Record<string, string> = {
   retro:
     "https://images.unsplash.com/photo-1470229722913-7c0e2dbbafd3?w=400&h=400&fit=crop",
   unplugged:
-    "https://images.unsplash.com/photo-1510915228340-29c85a43dcfe?w=400&h=400&fit=crop",
+    "https://images.unsplash.com/photo-1525201548942-d8732f6617a0?w=400&h=400&fit=crop",
   devotional:
     "https://images.unsplash.com/photo-1548013146-72479768bada?w=400&h=400&fit=crop",
 };
