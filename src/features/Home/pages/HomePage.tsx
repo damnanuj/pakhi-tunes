@@ -40,9 +40,10 @@ function HomeSections() {
       <View style={{ marginBottom: SECTION_GAP }}>
         <FeaturedCards />
       </View>
-      <TrendingSongsRow bottomGap={SECTION_GAP} />
       <MadeForYouRow bottomGap={SECTION_GAP} />
       <BecauseYouListenedRow bottomGap={SECTION_GAP} />
+      {/* → kept away from Made for you: both rows carry big numbers */}
+      <TrendingSongsRow bottomGap={SECTION_GAP} />
       <View style={{ marginBottom: SECTION_GAP }}>
         <NewSongsSection />
       </View>
