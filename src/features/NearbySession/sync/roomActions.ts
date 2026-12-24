@@ -12,6 +12,7 @@ import {
 } from "../services/session.service";
 import { sessionSocketService } from "../services/sessionSocket.service";
 import { useNearbySessionStore } from "../store/nearbySessionStore";
+import { usePastRoomStore } from "../store/pastRoomStore";
 import {
   artistSongToSessionQueuePayload,
   sessionHasPlayableTrack,
@@ -19,6 +20,7 @@ import {
 } from "../types/session.types";
 import { getCurrentCoordinates } from "../utils/locationPermission";
 import { currentPlayback } from "./hostPlayback";
+import { dismissPastRoom, findPastRoom } from "./pastRoom";
 import { applyRoomQueue } from "./roomQueue";
 import { forgetRoom, leaveSession, requestRoom, showRoom, stopListening } from "./roomSync";
 
@@ -38,6 +40,13 @@ async function connectForUser() {
   );
   await sessionSocketService.ready();
   clearTimeout(notice);
+}
+
+/** Entering a room didn't work. If it is closed, there is no way back into it either. */
+function noteClosedRoom(sessionId: string, error = "Could not join the room") {
+  const isClosed = /not found/i.test(error);
+  if (isClosed) usePastRoomStore.getState().forget(sessionId);
+  fail(isClosed ? "This room is closed" : error);
 }
 
 let last: Promise<unknown> = Promise.resolve();
@@ -95,6 +104,22 @@ export function createRoom() {
   });
 }
 
+/** Goes back into the host's own room after the app was closed. Returns the room, or null. */
+export function reopenRoom(sessionId: string) {
+  const connection = connectForUser();
+  return inTurn(async () => {
+    await leaveCurrentRoom();
+    await connection;
+    const answer = await requestRoom("host", sessionId);
+    if (!answer.ok || !answer.session) {
+      noteClosedRoom(sessionId, answer.error);
+      return null;
+    }
+    showRoom("host", answer.session);
+    return answer.session;
+  });
+}
+
 export function joinSession(session: Pick<NearbySession, "id">) {
   const connection = connectForUser();
   return inTurn(async () => {
@@ -102,7 +127,8 @@ export function joinSession(session: Pick<NearbySession, "id">) {
     await connection;
     const answer = await requestRoom("listener", session.id);
     if (!answer.ok || !answer.session) {
-      return fail(answer.error ?? "Could not join session");
+      noteClosedRoom(session.id, answer.error);
+      return false;
     }
     // → from here on the room decides what plays, not this phone's own queue
     endPlay();
@@ -115,15 +141,25 @@ export function joinSession(session: Pick<NearbySession, "id">) {
 export async function joinByCode(code: string) {
   if (!/^\d{4}$/.test(code)) return fail("Enter a valid 4-digit room code");
   sessionSocketService.connect();
-  const session = await fetchSessionByCode(code).catch(() => null);
-  return session ? joinSession(session) : fail("Room not found");
+  try {
+    const session = await fetchSessionByCode(code);
+    return session ? await joinSession(session) : fail("Room not found");
+  } catch {
+    return fail("Could not reach the server. Check your internet");
+  }
+}
+
+/** A new session would replace the private room that still waits for this host. */
+async function isHostExpectedBack() {
+  if (usePastRoomStore.getState().room?.role !== "host") return false;
+  return findPastRoom().then(Boolean, () => true);
 }
 
 /** Lets people nearby listen along. Quiet: it starts by itself and tries again with the next song. */
 export function startNearby() {
   return inTurn(async () => {
     const canStart = () => useNearbySessionStore.getState().role === null;
-    if (!canStart()) return;
+    if (!canStart() || (await isHostExpectedBack())) return;
     const [place, playback] = await Promise.all([getCurrentCoordinates(), currentPlayback()]);
     if (!place || !playback) return;
 
@@ -176,6 +212,7 @@ export function dropRoom() {
   if (useNearbySessionStore.getState().role === "host") sessionSocketService.emit("host:stop");
   stopListening();
   forgetRoom();
+  usePastRoomStore.setState({ room: null });
   useNearbySessionStore.getState().setNearbySessions([]);
   sessionSocketService.disconnect();
 }
@@ -184,6 +221,8 @@ export function dropRoom() {
 export async function leaveRoom() {
   const room = useNearbySessionStore.getState().activeSession?.id;
   await stopRoom();
+  const { room: pastRoom } = usePastRoomStore.getState();
+  if (pastRoom) await dismissPastRoom(pastRoom);
   // → took so long that the phone was cleaned meanwhile: a newer room is not ours to close
   const current = useNearbySessionStore.getState().activeSession;
   if (!current || current.id === room) dropRoom();

@@ -8,7 +8,8 @@ import {
   type RoomAnswer,
 } from "../services/sessionSocket.service";
 import { selectRoomCode, useNearbySessionStore } from "../store/nearbySessionStore";
-import type { ActiveSession, SessionListener } from "../types/session.types";
+import { usePastRoomStore } from "../store/pastRoomStore";
+import { closingTime, type ActiveSession, type SessionListener } from "../types/session.types";
 import { currentPlayback, shareTrack } from "./hostPlayback";
 import { followHost, stopFollowing } from "./listenerPlayback";
 import { applyRoomQueue, forgetRoomQueue } from "./roomQueue";
@@ -29,12 +30,15 @@ export async function requestRoom(role: RoomRole, sessionId: string): Promise<Ro
 
 /** Shows the room and starts following it. */
 export function showRoom(role: RoomRole, session: ActiveSession) {
+  const { id: sessionId, roomCode, hostName } = session;
+  if (roomCode) usePastRoomStore.getState().remember({ sessionId, roomCode, role, hostName });
   useNearbySessionStore.setState({
     role,
     activeSession: session,
     roomListeners: session.listeners ?? [],
     isConnected: true,
     isHostConnected: role === "host" || session.hostConnected !== false,
+    closesAt: role === "host" ? null : closingTime(session.closesInMs),
   });
   applyRoomQueue(session.queue ?? []);
   if (role === "listener") followHost({ ...session, sentAt: session.positionAt });
@@ -81,10 +85,12 @@ async function resync() {
 
 /** Leaves the room on this phone only: no more messages, nothing shown. */
 export function forgetRoom() {
+  const { activeSession, resetSession } = useNearbySessionStore.getState();
+  if (activeSession) usePastRoomStore.getState().forget(activeSession.id);
   stopFollowing();
   resetPositionSyncSuspension();
   forgetRoomQueue();
-  useNearbySessionStore.getState().resetSession();
+  resetSession();
 }
 
 /** The listener goes. Returns false if they weren't listening. */

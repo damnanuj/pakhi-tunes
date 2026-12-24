@@ -53,7 +53,7 @@ import LyricsPanel from "../components/LyricsPanel";
 import FavoriteButton from "src/features/favorites/components/FavoriteButton";
 import DownloadButton from "src/features/Downloads/components/DownloadButton";
 import ListenerCountBadge from "src/features/NearbySession/components/ListenerCountBadge";
-import HostReconnectingBanner from "src/features/NearbySession/components/HostReconnectingBanner";
+import RoomStatusBanner from "src/features/NearbySession/components/RoomStatusBanner";
 import {
   selectHostName,
   selectRoomCode,
@@ -578,7 +578,7 @@ export default function FullPlayerPage() {
       />
       {isListener ? (
         <YStack px={scale(20)} pt={verticalScale(8)}>
-          <HostReconnectingBanner />
+          <RoomStatusBanner />
         </YStack>
       ) : null}
 

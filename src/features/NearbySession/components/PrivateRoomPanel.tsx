@@ -17,7 +17,8 @@ import {
 import NearbySessionCard from "./NearbySessionCard";
 import RoomMembersList from "./RoomMembersList";
 import RoomQueueList from "./RoomQueueList";
-import HostReconnectingBanner from "./HostReconnectingBanner";
+import RejoinRoomCard from "./RejoinRoomCard";
+import RoomStatusBanner from "./RoomStatusBanner";
 import { selectRoomCode, useNearbySessionStore } from "../store/nearbySessionStore";
 import { createRoom, joinByCode, stopRoom, takeRoomQueueItem } from "../sync/roomActions";
 import { leaveSession, resyncRoom } from "../sync/roomSync";
@@ -192,6 +193,7 @@ export default function PrivateRoomPanel({
 
       {isHostingPrivate ? (
         <YStack gap={verticalScale(16)}>
+          <RoomStatusBanner />
           <YStack
             items="center"
             gap={verticalScale(10)}
@@ -356,7 +358,7 @@ export default function PrivateRoomPanel({
 
       {isListeningPrivate && activeSession ? (
         <YStack gap={verticalScale(16)}>
-          <HostReconnectingBanner />
+          <RoomStatusBanner />
           {listenerHasSong ? (
             <>
               <NearbySessionCard
@@ -434,6 +436,7 @@ export default function PrivateRoomPanel({
 
       {!isHostingPrivate && !isListeningPrivate ? (
         <YStack gap={verticalScale(20)}>
+          <RejoinRoomCard />
           <YStack
             gap={verticalScale(12)}
             py={verticalScale(16)}

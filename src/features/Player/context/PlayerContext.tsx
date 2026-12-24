@@ -66,7 +66,7 @@ import { useUpNextRefill } from "../hooks/useUpNextRefill";
 type PlayerContextValue = {
   playSong: (song: ArtistSong) => Promise<void>;
   /** Play a song now without clearing the local queue (e.g. host room-queue play-now). */
-  playSongNow: (song: ArtistSong) => Promise<void>;
+  playSongNow: (song: ArtistSong, startMs?: number) => Promise<void>;
   playActiveTrack: (track: ActiveTrack) => Promise<void>;
   playSongFromQueue: (
     songs: ArtistSong[],
@@ -245,13 +245,13 @@ export function PlayerProvider({ children }: { children: ReactNode }) {
   }, []);
 
   const loadAndPlayActiveTrack = useCallback(
-    async (track: ActiveTrack) => {
+    async (track: ActiveTrack, startMs = 0) => {
       if (!assertCanGuestListen()) {
         return;
       }
 
       stopListening();
-      void shareTrack(track);
+      void shareTrack(track, startMs);
 
       const requestGen = ++playRequestGenerationRef.current;
       trackEndedHandledForId = null;
@@ -272,6 +272,7 @@ export function PlayerProvider({ children }: { children: ReactNode }) {
 
         await TrackPlayer.add(activeTrackToRntpTrack(track));
         await applyRepeatModeToPlayer();
+        if (startMs > 0) await TrackPlayer.seekTo(startMs / 1000);
         await TrackPlayer.play();
 
         if (historyRecordedForTrackIdRef.current !== track.id) {
@@ -307,7 +308,7 @@ export function PlayerProvider({ children }: { children: ReactNode }) {
   );
 
   const loadAndPlayTrack = useCallback(
-    async (song: ArtistSong) => {
+    async (song: ArtistSong, startMs = 0) => {
       usePlayerStore.getState().setActiveArtistSong(song);
       const resolved = await resolveArtistSongToTrack(song);
       if (!resolved) {
@@ -333,7 +334,7 @@ export function PlayerProvider({ children }: { children: ReactNode }) {
         usePlayerStore.getState().setOriginalQueue(updatedOriginal);
       }
 
-      await loadAndPlayActiveTrack(track);
+      await loadAndPlayActiveTrack(track, startMs);
     },
     [loadAndPlayActiveTrack]
   );
@@ -347,11 +348,11 @@ export function PlayerProvider({ children }: { children: ReactNode }) {
   }, [loadAndPlayTrack]);
 
   const playSongNow = useCallback(
-    async (song: ArtistSong) => {
+    async (song: ArtistSong, startMs = 0) => {
       if (await addToRoomQueue(song)) {
         return;
       }
-      await loadAndPlayTrack(song);
+      await loadAndPlayTrack(song, startMs);
     },
     [loadAndPlayTrack]
   );

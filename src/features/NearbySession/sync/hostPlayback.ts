@@ -25,6 +25,8 @@ const NO_TRACK: RoomTrack = {
 /** The song the host picked last, and whether it is still waiting to play. */
 let picked: ActiveTrack | null = null;
 let isStarting = false;
+/** Where the picked song starts: only a host who comes back starts in the middle. */
+let startMs = 0;
 /** The song the room knows about. */
 let shared: RoomTrack = NO_TRACK;
 let heardAt = 0;
@@ -53,7 +55,7 @@ async function toRoomTrack(track: ActiveTrack): Promise<RoomTrack> {
 /** What the host's player is doing at this moment. */
 async function readPlayer() {
   const { isPlaying, repeatMode } = usePlayerStore.getState();
-  if (isStarting) return { positionMs: 0, playing: false, loading: true, repeatMode };
+  if (isStarting) return { positionMs: startMs, playing: false, loading: true, repeatMode };
   const { positionMs, at } = await readPosition();
   // → during a phone call the player still says "playing"
   const playing = isPlaying && Date.now() - heardAt < SILENT_AFTER_MS;
@@ -72,8 +74,9 @@ export async function currentPlayback(): Promise<RoomPlayback | null> {
  * Tells the room which song comes next, or that there is none. Called when the
  * song starts loading, so listeners load it at the same time as the host.
  */
-export async function shareTrack(track: ActiveTrack | null) {
+export async function shareTrack(track: ActiveTrack | null, positionMs = 0) {
   picked = track;
+  startMs = positionMs;
   isStarting = track !== null;
   // → from here on nothing about the previous song is sent
   shared = NO_TRACK;

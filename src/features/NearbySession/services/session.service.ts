@@ -1,3 +1,4 @@
+import type { AxiosError } from "axios";
 import apiClient from "src/utils/api/client";
 import { endpoints } from "src/utils/endpoints";
 import type { AuthUser } from "src/features/auth/types/auth.types";
@@ -45,11 +46,17 @@ export async function createPrivateRoom(payload: Partial<RoomPlayback>) {
   return data.data.session;
 }
 
+/** Null if no open room has this code. */
 export async function fetchSessionByCode(code: string) {
-  const { data } = await apiClient.get<
-    ApiEnvelope<{ session: ActiveSession }>
-  >(endpoints.sessions.byCode(code));
-  return data.data.session;
+  try {
+    const { data } = await apiClient.get<
+      ApiEnvelope<{ session: ActiveSession }>
+    >(endpoints.sessions.byCode(code));
+    return data.data.session;
+  } catch (error) {
+    if ((error as AxiosError).response?.status === 404) return null;
+    throw error;
+  }
 }
 
 export async function fetchMySession() {

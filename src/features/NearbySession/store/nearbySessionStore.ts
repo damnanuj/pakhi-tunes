@@ -18,6 +18,8 @@ type RoomState = {
   isConnected: boolean;
   /** The host is connected; if not, the room waits for them. */
   isHostConnected: boolean;
+  /** Phone time at which a room without its host closes. */
+  closesAt: number | null;
 };
 
 type NearbySessionState = RoomState & {
@@ -38,6 +40,7 @@ const NO_ROOM: RoomState = {
   roomQueue: [],
   isConnected: false,
   isHostConnected: true,
+  closesAt: null,
 };
 
 export const useNearbySessionStore = create<NearbySessionState>()((set) => ({

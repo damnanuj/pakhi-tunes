@@ -94,6 +94,11 @@ export type RoomPlayback = RoomTrack & {
 
 export type RoomPlace = { latitude: number; longitude: number };
 
+/** Phone time from the time left. The server sends time left, because phone clocks can be wrong. */
+export function closingTime(closesInMs?: number | null) {
+  return closesInMs == null ? null : Date.now() + closesInMs;
+}
+
 export function sessionHasPlayableTrack(session: {
   trackId?: string | null;
   trackUri?: string | null;
@@ -144,7 +149,7 @@ export function artistSongToSessionQueuePayload(
 }
 
 export function sessionQueueTrackToArtistSong(
-  item: SessionQueueTrack
+  item: SessionQueueAddPayload
 ): ArtistSong {
   const artist = stubArtist(item.artist);
   return {
@@ -174,4 +179,16 @@ export function sessionQueueTrackToArtistSong(
       : [],
     downloadUrl: item.downloadUrl ?? [],
   };
+}
+
+/** The song a room is on, for the host to play again. */
+export function roomTrackToArtistSong(track: RoomTrack): ArtistSong {
+  return sessionQueueTrackToArtistSong({
+    songId: track.trackId,
+    title: track.trackTitle,
+    artist: track.trackArtist,
+    artworkUrl: track.trackArtwork,
+    durationSec: Math.round(track.trackDuration / 1000),
+    downloadUrl: [{ quality: "320kbps", url: track.trackUri }],
+  });
 }

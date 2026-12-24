@@ -1,22 +1,26 @@
 import { XStack } from "tamagui";
 import MyText from "src/components/MyText";
 import themeColors from "src/utils/theme/colors";
-import {
-  moderateScale,
-  scale,
-  verticalScale,
-} from "src/utils/functions/dimensions";
+import { moderateScale, scale, verticalScale } from "src/utils/functions/dimensions";
+import { useCountdown } from "../hooks/useCountdown";
 import { useNearbySessionStore } from "../store/nearbySessionStore";
 
-/**
- * Soft banner while the host socket is briefly down.
- * Room stays alive until the server emits session:ended after the grace window.
- */
-export default function HostReconnectingBanner() {
+/** Tells people in a room that someone lost the connection, and how long the room waits. */
+export default function RoomStatusBanner() {
   const role = useNearbySessionStore((s) => s.role);
+  const isConnected = useNearbySessionStore((s) => s.isConnected);
   const isHostConnected = useNearbySessionStore((s) => s.isHostConnected);
+  const timeLeft = useCountdown(useNearbySessionStore((s) => s.closesAt));
 
-  if (role !== "listener" || isHostConnected) return null;
+  if (!role || (isConnected && isHostConnected)) return null;
+
+  let message = `Host disconnected, waiting ${timeLeft ?? "for them"}`;
+  if (!isConnected) {
+    message =
+      role === "host"
+        ? "You're offline. Your room waits 3 minutes for you"
+        : "You're offline. Reconnecting to the room…";
+  }
 
   return (
     <XStack
@@ -36,7 +40,7 @@ export default function HostReconnectingBanner() {
         color={themeColors.dark.accent}
         textAlign="center"
       >
-        Host reconnecting… room is still open
+        {message}
       </MyText>
     </XStack>
   );

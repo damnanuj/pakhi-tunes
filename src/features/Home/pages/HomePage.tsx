@@ -1,7 +1,8 @@
 import { ScrollView, StyleSheet, View } from "react-native";
 import { useIsRestoring } from "@tanstack/react-query";
+import { useRouter } from "expo-router";
 import { YStack } from "tamagui";
-import { verticalScale } from "src/utils/functions/dimensions";
+import { scale, verticalScale } from "src/utils/functions/dimensions";
 import themeColors from "src/utils/theme/colors";
 import AppHeader from "src/components/AppHeader";
 import ConnectionErrorState from "src/components/ConnectionErrorState";
@@ -23,6 +24,8 @@ import JumpBackInGrid from "src/features/Recents/components/JumpBackInGrid";
 import BecauseYouListenedRow from "src/features/Recommendations/components/BecauseYouListenedRow";
 import NewFromArtistsRow from "src/features/Recommendations/components/NewFromArtistsRow";
 import TrendingSongsRow from "src/features/Recommendations/components/TrendingSongsRow";
+import RejoinRoomCard from "src/features/NearbySession/components/RejoinRoomCard";
+import { openListenTogether } from "src/features/NearbySession/utils/openListenTogether";
 import TrendingPlaylistsRow from "src/features/Recommendations/components/TrendingPlaylistsRow";
 import { useHomeLanguages, useIsTasteLoaded } from "src/features/Taste/store/tasteStore";
 import { homeQueryKeys, useHomePageQueries } from "../hooks/useHomePageQueries";
@@ -31,8 +34,12 @@ import { useRefreshHomeOnAppOpen } from "../store/homeRefreshStore";
 const SECTION_GAP = verticalScale(20);
 
 function HomeSections() {
+  const router = useRouter();
   return (
     <>
+      <View style={{ paddingHorizontal: scale(20) }}>
+        <RejoinRoomCard bottomGap={SECTION_GAP} onRejoined={() => openListenTogether(router)} />
+      </View>
       <MusicDnaCard bottomGap={SECTION_GAP} />
       <View style={{ marginBottom: SECTION_GAP }}>
         <NearbyListeningCard />
