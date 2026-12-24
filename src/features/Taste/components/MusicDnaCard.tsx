@@ -1,87 +1,130 @@
-import { Pressable, View } from "react-native";
+import { Image, Pressable, View } from "react-native";
 import { useRouter } from "expo-router";
-import { Dna } from "@tamagui/lucide-icons";
-import { LinearGradient } from "expo-linear-gradient";
+import { useQuery } from "@tanstack/react-query";
+import { ArrowRight, Plus } from "@tamagui/lucide-icons";
 import { XStack, YStack } from "tamagui";
 import MyText from "src/components/MyText";
 import themeColors from "src/utils/theme/colors";
 import { moderateScale, scale, verticalScale } from "src/utils/functions/dimensions";
+import { getTopArtistsHomeQueryOptions } from "src/features/Home/queries/homeCatalogQuery";
 import { useMyTaste } from "../queries/tasteQuery";
-import { useIsTasteCompleted } from "../store/tasteStore";
+import { useHomeLanguages, useIsTasteCompleted } from "../store/tasteStore";
+
+const FACE = moderateScale(32);
+// → each face slides this far under the previous one
+const OVERLAP = moderateScale(10);
+const FACE_COUNT = 5;
+const RING = 2;
+const RINGED = FACE + RING * 2;
+const BUTTON = moderateScale(36);
 
 /**
- * Home entry to the taste setup. Gone once the setup is completed
- * (skipping keeps it). Editing later lives in Profile → Your taste.
+ * Home entry to the taste setup: a pile of real artist faces (the same top
+ * artists as the Top Artists row, so no extra request), "Let's find your Music DNA",
+ * a short line and a round yellow arrow button.
+ * Gone once the setup is completed (skipping keeps it). Editing later lives in
+ * Profile → Your taste.
  */
 export default function MusicDnaCard({ bottomGap = 0 }: { bottomGap?: number }) {
   const router = useRouter();
   const isCompleted = useIsTasteCompleted();
+  const languages = useHomeLanguages();
   // → keeps the local flag in step with the server (e.g. finished on another device)
   useMyTaste();
+  const { data } = useQuery({ ...getTopArtistsHomeQueryOptions(languages), enabled: !isCompleted });
 
   if (isCompleted) return null;
 
-  const { accent, surfaceSecondary, borderSecondary, onSurface, textMuted, onAccent } = themeColors.dark;
+  const { accent, onAccent, surface, surfaceSecondary, onSurface, textMuted } = themeColors.dark;
+  const artists = (data?.data?.results ?? []).filter((artist) => artist.image).slice(0, FACE_COUNT);
+  // → placeholders keep the pile's shape while the faces load
+  const faces: (string | null)[] = artists.length
+    ? artists.map((artist) => artist.image)
+    : Array(FACE_COUNT).fill(null);
+
+  // → a ring in the card colour separates the overlapping circles
+  const ringStyle = (index: number) => ({
+    width: RINGED,
+    height: RINGED,
+    borderRadius: RINGED / 2,
+    marginLeft: index === 0 ? 0 : -OVERLAP,
+    backgroundColor: surface,
+    padding: RING,
+    zIndex: FACE_COUNT + 1 - index,
+  });
 
   return (
     <Pressable
       onPress={() => router.push("/taste")}
+      accessibilityRole="button"
+      accessibilityLabel="Let's find your Music DNA. A few quick steps."
       style={{ paddingHorizontal: scale(20), marginBottom: bottomGap }}
     >
       {({ pressed }) => (
-        <View
-          style={{
-            borderRadius: moderateScale(16),
-            overflow: "hidden",
-            borderWidth: 1,
-            borderColor: `${accent}55`,
-            opacity: pressed ? 0.9 : 1,
-          }}
+        <YStack
+          px={scale(16)}
+          py={verticalScale(12)}
+          style={{ borderRadius: moderateScale(18), backgroundColor: surface, opacity: pressed ? 0.88 : 1 }}
         >
-          <LinearGradient
-            colors={[`${accent}33`, surfaceSecondary, surfaceSecondary]}
-            start={{ x: 0, y: 0 }}
-            end={{ x: 1, y: 1 }}
-          >
-            <XStack items="center" gap={scale(12)} py={verticalScale(14)} px={scale(14)}>
+          <XStack items="center">
+            {faces.map((uri, index) => (
+              <View key={index} style={ringStyle(index)}>
+                <View
+                  style={{
+                    width: FACE,
+                    height: FACE,
+                    borderRadius: FACE / 2,
+                    overflow: "hidden",
+                    backgroundColor: surfaceSecondary,
+                  }}
+                >
+                  {uri ? <Image source={{ uri }} style={{ width: FACE, height: FACE }} resizeMode="cover" /> : null}
+                </View>
+              </View>
+            ))}
+            {/* → "…and you pick the rest" */}
+            <View style={ringStyle(faces.length)}>
               <View
                 style={{
-                  width: moderateScale(44),
-                  height: moderateScale(44),
-                  borderRadius: moderateScale(22),
+                  width: FACE,
+                  height: FACE,
+                  borderRadius: FACE / 2,
                   backgroundColor: accent,
                   alignItems: "center",
                   justifyContent: "center",
                 }}
               >
-                <Dna size={moderateScale(22)} color={onAccent} />
+                <Plus size={moderateScale(16)} color={onAccent} />
               </View>
+            </View>
+          </XStack>
 
-              <YStack flex={1} gap={verticalScale(2)} style={{ minWidth: 0 }}>
-                <MyText fontSize={moderateScale(16)} weight="800" color={onSurface} numberOfLines={1}>
-                  Find Your Music DNA
+          <XStack items="center" gap={scale(12)} mt={verticalScale(10)}>
+            <YStack flex={1} gap={verticalScale(2)} style={{ minWidth: 0 }}>
+              <MyText fontSize={moderateScale(16)} weight="800" color={onSurface} numberOfLines={1}>
+                Let's find your{" "}
+                <MyText fontSize={moderateScale(16)} weight="800" color={accent}>
+                  Music DNA
                 </MyText>
-                <MyText fontSize={moderateScale(12)} weight="500" color={textMuted} numberOfLines={2}>
-                  Your languages, artists and vibe, in 4 taps.
-                </MyText>
-              </YStack>
-
-              <View
-                style={{
-                  paddingHorizontal: scale(12),
-                  paddingVertical: verticalScale(6),
-                  borderRadius: moderateScale(14),
-                  backgroundColor: accent,
-                  borderColor: borderSecondary,
-                }}
-              >
-                <MyText fontSize={moderateScale(12)} weight="800" color={onAccent}>
-                  Start
-                </MyText>
-              </View>
-            </XStack>
-          </LinearGradient>
-        </View>
+              </MyText>
+              <MyText fontSize={moderateScale(11)} weight="500" color={textMuted} numberOfLines={1}>
+                A few quick steps to build your Music DNA
+              </MyText>
+            </YStack>
+            <View
+              style={{
+                width: BUTTON,
+                height: BUTTON,
+                borderRadius: BUTTON / 2,
+                backgroundColor: accent,
+                alignItems: "center",
+                justifyContent: "center",
+              }}
+            >
+              <ArrowRight size={moderateScale(18)} color={onAccent} />
+            </View>
+          </XStack>
+        </YStack>
       )}
     </Pressable>
   );
