@@ -10,28 +10,31 @@ import type { ArtistSong } from "src/types/artistSongs.types";
 // → shared with MadeForYouSkeleton, so loading looks exactly like the cards
 export const MIX_CARD_WIDTH = scale(150);
 export const MIX_CARD_GAP = scale(14);
-export const MIX_CARD_RADIUS = moderateScale(12);
+export const MIX_CARD_RADIUS = moderateScale(16);
 
 // → fixed colour per mix, so Daily Mix 1 always looks the same: deep violet · teal · coral-red
 const MIX_COLOURS = [
-  ["#5B34A0", "#2A1550"],
-  ["#11727A", "#06363A"],
-  ["#A33A48", "#4D1520"],
+  ["#6A40B8", "#2A1550"],
+  ["#148089", "#06363A"],
+  ["#B5434F", "#4D1520"],
 ] as const;
 
-// → soft diagonal bands: 6px band, 10px gap
-const BAND_REPEAT = 16;
-const BAND_WIDTH = 6;
-const COVER_COUNT = 3;
-// → fanned like photos dropped on the card: left, back, right
-const FAN = [
-  { rotate: "-12deg", x: -0.36, y: 0.06 },
-  { rotate: "8deg", x: 0.36, y: 0.04 },
-  { rotate: "0deg", x: 0, y: -0.04 },
+// → wide, faint diagonal bands: texture, not stripes
+const BAND_REPEAT = 28;
+const BAND_WIDTH = 14;
+
+/** Parts of the card's width. The front cover stands before two smaller, tilted ones. */
+const FRONT = 0.5;
+const BACK = 0.4;
+const COVERS_CENTER_X = 0.52;
+const COVERS_BOTTOM = 0.09;
+const BACK_TILT = [
+  { rotate: "-10deg", x: -0.2 },
+  { rotate: "10deg", x: 0.2 },
 ] as const;
 
 type Props = {
-  /** "mix-1"… → colour and the big number */
+  /** "mix-1"… → colour and the number */
   mixKey: string;
   songs: ArtistSong[];
   size: number;
@@ -39,24 +42,38 @@ type Props = {
 
 const numberOf = (mixKey: string) => Number(mixKey.split("-")[1]) || 1;
 
-/** Daily Mix card art: deep colour, soft diagonal bands with a glow and rings, the mix number, 3 fanned covers. */
+/** → one song per different artwork */
+function songsWithOwnCover(songs: ArtistSong[], count: number) {
+  const seen = new Set<string>();
+  return songs
+    .filter((song) => {
+      const cover = getSongCoverUrl(song.image, "150x150");
+      return Boolean(cover) && !seen.has(cover) && Boolean(seen.add(cover));
+    })
+    .slice(0, count);
+}
+
+/** Daily Mix card art: deep colour with faint bands, the mix number, one large cover with two peeking out behind it. */
 export default function MixCardArt({ mixKey, songs, size }: Props) {
   const number = numberOf(mixKey);
   const [from, to] = MIX_COLOURS[(number - 1) % MIX_COLOURS.length];
-  const covers = useMemo(
-    () =>
-      [...new Set(songs.map((song) => getSongCoverUrl(song.image, "150x150")).filter(Boolean))].slice(
-        0,
-        COVER_COUNT
-      ),
-    [songs]
-  );
-  const coverSize = size * 0.4;
+  const [front, ...back] = useMemo(() => songsWithOwnCover(songs, 1 + BACK_TILT.length), [songs]);
   const bandsId = `mix-bands-${mixKey}`;
   const glowId = `mix-glow-${mixKey}`;
 
+  // → every cover shares one centre, low in the card
+  const centerX = size * COVERS_CENTER_X;
+  const centerY = size * (1 - COVERS_BOTTOM - FRONT / 2);
+  const place = (part: number, shiftX = 0) => ({
+    position: "absolute" as const,
+    width: size * part,
+    height: size * part,
+    left: centerX + size * (shiftX - part / 2),
+    top: centerY - (size * part) / 2,
+  });
+
   return (
-    <View style={{ width: size, height: size, borderRadius: MIX_CARD_RADIUS, overflow: "hidden" }}>
+    <View style={{ width: size, height: size, borderRadius: MIX_CARD_RADIUS, overflow: "hidden", backgroundColor: to }}>
       <LinearGradient colors={[from, to]} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={StyleSheet.absoluteFill} />
 
       <Svg width={size} height={size} style={StyleSheet.absoluteFill}>
@@ -68,72 +85,58 @@ export default function MixCardArt({ mixKey, songs, size }: Props) {
             height={BAND_REPEAT}
             patternTransform="rotate(-35)"
           >
-            <Rect x={0} y={0} width={BAND_WIDTH} height={BAND_REPEAT} fill="#FFFFFF" fillOpacity={0.06} />
+            <Rect x={0} y={0} width={BAND_WIDTH} height={BAND_REPEAT} fill="#FFFFFF" fillOpacity={0.035} />
           </Pattern>
-          {/* → light falls on the covers, the top-left corner stays deep for the number */}
-          <RadialGradient id={glowId} cx="78%" cy="80%" r="65%">
-            <Stop offset="0" stopColor="#FFFFFF" stopOpacity={0.22} />
+          {/* → light behind the covers lifts them off the card */}
+          <RadialGradient id={glowId} cx="50%" cy="50%" r="50%">
+            <Stop offset="0" stopColor="#FFFFFF" stopOpacity={0.26} />
             <Stop offset="1" stopColor="#FFFFFF" stopOpacity={0} />
           </RadialGradient>
         </Defs>
         <Rect width={size} height={size} fill={`url(#${bandsId})`} />
-        <Circle cx={size * 0.78} cy={size * 0.8} r={size * 0.65} fill={`url(#${glowId})`} />
-        {/* → two thin rings around the covers, like a record groove */}
-        <Circle cx={size * 0.82} cy={size * 0.86} r={size * 0.5} stroke="#FFFFFF" strokeOpacity={0.1} strokeWidth={1} fill="none" />
-        <Circle cx={size * 0.82} cy={size * 0.86} r={size * 0.68} stroke="#FFFFFF" strokeOpacity={0.06} strokeWidth={1} fill="none" />
+        <Circle cx={centerX} cy={centerY} r={size * 0.55} fill={`url(#${glowId})`} />
       </Svg>
 
-      {/* → fully inside the card, readable but still behind everything */}
       <MyText
-        fontSize={size * 0.46}
-        weight="800"
+        fontSize={size * 0.3}
+        weight="900"
         color="#FFFFFF"
-        style={{
-          position: "absolute",
-          left: size * 0.09,
-          top: size * 0.04,
-          lineHeight: size * 0.54,
-          opacity: 0.3,
-        }}
+        style={{ position: "absolute", left: size * 0.09, top: size * 0.04, lineHeight: size * 0.38, opacity: 0.6 }}
       >
         {number}
       </MyText>
 
-      {/* → bottom-right corner; back covers first, the front one last */}
-      <View
-        style={{
-          position: "absolute",
-          right: 0,
-          width: size * 0.8,
-          bottom: size * 0.1,
-          height: coverSize,
-          alignItems: "center",
-        }}
-      >
-        {covers.map((uri, i) => {
-          const fan = FAN[covers.length === 1 ? 2 : i] ?? FAN[2];
-          return (
-            <Image
-              key={uri}
-              source={{ uri }}
-              resizeMode="cover"
-              style={{
-                position: "absolute",
-                width: coverSize,
-                height: coverSize,
-                borderRadius: moderateScale(6),
-                borderWidth: 1.5,
-                borderColor: "rgba(255,255,255,0.85)",
-                transform: [
-                  { translateX: fan.x * coverSize },
-                  { translateY: fan.y * coverSize },
-                  { rotate: fan.rotate },
-                ],
-              }}
-            />
-          );
-        })}
-      </View>
+      {back.map((song, i) => (
+        <Image
+          key={song.id}
+          source={{ uri: getSongCoverUrl(song.image, "150x150") }}
+          resizeMode="cover"
+          style={[
+            place(BACK, BACK_TILT[i].x),
+            { borderRadius: moderateScale(7), opacity: 0.75, transform: [{ rotate: BACK_TILT[i].rotate }] },
+          ]}
+        />
+      ))}
+      {front ? (
+        <View style={[place(FRONT), styles.front, { backgroundColor: to }]}>
+          <Image source={{ uri: getSongCoverUrl(front.image, "500x500") }} resizeMode="cover" style={styles.frontImage} />
+        </View>
+      ) : null}
     </View>
   );
 }
+
+const FRONT_RADIUS = moderateScale(10);
+
+const styles = StyleSheet.create({
+  // → the shadow separates it from the covers behind
+  front: {
+    borderRadius: FRONT_RADIUS,
+    elevation: 8,
+    shadowColor: "#000000",
+    shadowOpacity: 0.45,
+    shadowRadius: 8,
+    shadowOffset: { width: 0, height: 4 },
+  },
+  frontImage: { width: "100%", height: "100%", borderRadius: FRONT_RADIUS },
+});
