@@ -8,10 +8,12 @@ import { formatLanguageLabel } from "src/utils/functions/formatLanguageLabel";
 import { getSongCoverUrl } from "src/utils/functions/songImage";
 import type { TrendingPlaylist } from "../types/homeRecs.types";
 
-const RADIUS = moderateScale(12);
+// → shared with PlaylistDeckSkeleton, so loading looks exactly like the cards
+export const DECK_RADIUS = moderateScale(12);
 // → each card behind the cover sits this much higher and further right
-const DECK_STEP = moderateScale(7);
-const DECK_DEPTH = 2;
+export const DECK_STEP = moderateScale(7);
+export const DECK_DEPTH = 2;
+const RADIUS = DECK_RADIUS;
 // → the cards behind are the same cover, darker the further back they sit
 const BACK_SHADE = ["rgba(0,0,0,0.5)", "rgba(0,0,0,0.72)"];
 

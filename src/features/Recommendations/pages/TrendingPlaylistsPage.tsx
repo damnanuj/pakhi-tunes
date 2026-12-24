@@ -1,5 +1,5 @@
 import { useCallback, useMemo, useState } from "react";
-import { ActivityIndicator, FlatList, type ListRenderItem, useWindowDimensions, View } from "react-native";
+import { FlatList, type ListRenderItem, useWindowDimensions, View } from "react-native";
 import { useRouter } from "expo-router";
 import { YStack } from "tamagui";
 import MyText from "src/components/MyText";
@@ -11,15 +11,23 @@ import { useConnectionErrorProps, useRefreshable, useScrollBottomInset } from "s
 import themeColors from "src/utils/theme/colors";
 import { moderateScale, scale, verticalScale } from "src/utils/functions/dimensions";
 import { formatLanguageLabel } from "src/utils/functions/formatLanguageLabel";
-import NewReleasesAllPageSkeleton from "src/features/Home/skeletons/NewReleasesAllPageSkeleton";
 import { useAllTrendingPlaylists, useTrendingPlaylistsByLanguage } from "../queries/homeRecsQuery";
 import type { TrendingPlaylist } from "../types/homeRecs.types";
 import { deckCoverSize, PlaylistDeckCard } from "../components/PlaylistDeckCard";
+import { PlaylistDeckSkeleton, TrendingTabsSkeleton } from "../skeletons/TrendingPlaylistsSkeleton";
 
 const TITLE = "Trending playlists";
 const ALL_TAB = "all";
 const SIDE_PADDING = scale(20);
 const COLUMN_GAP = scale(14);
+// → loading: a grid of empty decks in the shape of the real cards
+type DeckSkeletonItem = { id: string; skeleton: true };
+type GridItem = TrendingPlaylist | DeckSkeletonItem;
+const SKELETON_ITEMS: DeckSkeletonItem[] = Array.from({ length: 8 }, (_, i) => ({
+  id: `skeleton-${i}`,
+  skeleton: true,
+}));
+const isSkeleton = (item: GridItem): item is DeckSkeletonItem => "skeleton" in item;
 
 const columnWrapperStyle = {
   gap: COLUMN_GAP,
@@ -92,20 +100,34 @@ export default function TrendingPlaylistsPage() {
     [router]
   );
 
-  const renderItem: ListRenderItem<TrendingPlaylist> = useCallback(
-    ({ item }) => <PlaylistDeckCard playlist={item} coverSize={coverSize} onOpen={onOpen} />,
+  const renderItem: ListRenderItem<GridItem> = useCallback(
+    ({ item }) =>
+      isSkeleton(item) ? (
+        <PlaylistDeckSkeleton coverSize={coverSize} />
+      ) : (
+        <PlaylistDeckCard playlist={item} coverSize={coverSize} onOpen={onOpen} />
+      ),
     [coverSize, onOpen]
   );
 
-  const listHeader = useMemo(
-    () =>
-      tabs.length > 2 ? (
+  // → first load: skeleton tabs + decks · a language tab loading: real tabs + skeleton decks
+  const firstLoad = isPending && !data;
+  const listData: GridItem[] = firstLoad || loadingOther ? SKELETON_ITEMS : visible;
+
+  const listHeader = useMemo(() => {
+    if (firstLoad) {
+      return (
         <YStack mb={verticalScale(16)}>
-          <PillTabs tabs={tabs} activeId={activeTab} onTabChange={setTab} />
+          <TrendingTabsSkeleton />
         </YStack>
-      ) : null,
-    [activeTab, tabs]
-  );
+      );
+    }
+    return tabs.length > 2 ? (
+      <YStack mb={verticalScale(16)}>
+        <PillTabs tabs={tabs} activeId={activeTab} onTabChange={setTab} />
+      </YStack>
+    ) : null;
+  }, [activeTab, firstLoad, tabs]);
 
   if (isError && !data) {
     return (
@@ -116,20 +138,12 @@ export default function TrendingPlaylistsPage() {
     );
   }
 
-  if (isPending && !data) {
-    return (
-      <YStack flex={1} bg={themeColors.dark.background}>
-        <ScreenHeader showBack title={TITLE} />
-        <NewReleasesAllPageSkeleton />
-      </YStack>
-    );
-  }
-
   return (
     <YStack flex={1} bg={themeColors.dark.background}>
       <ScreenHeader showBack title={TITLE} />
       <FlatList
-        data={visible}
+        data={listData}
+        scrollEnabled={!firstLoad}
         keyExtractor={(item) => item.id}
         numColumns={2}
         columnWrapperStyle={columnWrapperStyle}
@@ -144,13 +158,9 @@ export default function TrendingPlaylistsPage() {
         removeClippedSubviews
         ListEmptyComponent={
           <View style={{ alignItems: "center", paddingVertical: verticalScale(24) }}>
-            {loadingOther ? (
-              <ActivityIndicator color={themeColors.dark.accent} />
-            ) : (
-              <MyText fontSize={moderateScale(14)} color={themeColors.dark.textMuted}>
-                {isOtherLanguage && other.isError ? "Couldn't load playlists. Pull to retry." : "No playlists yet"}
-              </MyText>
-            )}
+            <MyText fontSize={moderateScale(14)} color={themeColors.dark.textMuted}>
+              {isOtherLanguage && other.isError ? "Couldn't load playlists. Pull to retry." : "No playlists yet"}
+            </MyText>
           </View>
         }
       />
