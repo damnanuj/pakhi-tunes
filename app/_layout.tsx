@@ -43,7 +43,10 @@ import HistorySyncProvider from "src/features/history/providers/HistorySyncProvi
 import RecentsSyncProvider from "src/features/Recents/providers/RecentsSyncProvider";
 import { NearbySessionProvider } from "src/features/NearbySession";
 import { NetworkProvider } from "src/contexts/NetworkContext";
-import { AppConfigProvider } from "src/features/AppConfig";
+import {
+  AppConfigProvider,
+  restoreWindowBackground,
+} from "src/features/AppConfig";
 import { useNetworkQuerySync } from "src/hooks/useNetworkQuerySync";
 import { RecapPromoGate } from "src/features/Recap";
 
@@ -89,6 +92,7 @@ export default function RootLayout() {
   useEffect(() => {
     if (fontsLoaded) {
       SplashScreen.hideAsync();
+      void restoreWindowBackground();
     }
   }, [fontsLoaded]);
 
