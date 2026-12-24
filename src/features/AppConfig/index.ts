@@ -1,3 +1,3 @@
 export { default as AppConfigProvider } from "./providers/AppConfigProvider";
-export { default as UpdateReadyCard } from "./components/UpdateReadyCard";
+export { default as OtaUpdateCard } from "./components/OtaUpdateCard";
 export { useAppConfig } from "./hooks/useAppConfig";
