@@ -29,6 +29,7 @@ import { PersistQueryClientProvider } from "@tanstack/react-query-persist-client
 import { queryClient } from "src/utils/query/queryClient";
 import { homeCatalogPersistOptions } from "src/utils/query/homeCatalogPersister";
 import { MiniPlayerRootLayer, PlayerProvider } from "src/features/Player";
+import Snowfall from "src/components/Snowfall";
 import AppToast from "src/components/toast/AppToast";
 import GuestLimitDialog from "src/components/guestLimit/GuestLimitDialog";
 import GuestListeningLimitDialog from "src/components/guestLimit/GuestListeningLimitDialog";
@@ -127,6 +128,8 @@ const Providers = ({ children }: { children: React.ReactNode }) => {
                                   <RecentsSyncProvider>
                                     <NearbySessionProvider>
                                       {children}
+                                      {/* → one layer over every screen, the full player too; touches pass through */}
+                                      <Snowfall />
                                       <MiniPlayerRootLayer />
                                       <AppToast />
                                       <GuestLimitDialog />

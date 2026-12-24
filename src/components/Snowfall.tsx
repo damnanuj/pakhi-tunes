@@ -1,4 +1,4 @@
-import { memo, useCallback, useRef } from "react";
+import { memo, useEffect, useRef } from "react";
 import {
   Animated,
   Easing,
@@ -6,7 +6,6 @@ import {
   View,
   useWindowDimensions,
 } from "react-native";
-import { useFocusEffect } from "expo-router";
 import { useReducedMotion } from "react-native-reanimated";
 import { Snowflake } from "@tamagui/lucide-icons";
 
@@ -29,38 +28,34 @@ const FLAKES = Array.from({ length: FLAKE_COUNT }, (_, i) => {
 });
 
 /**
- * Light snow over the screen. Touches pass through, it runs on the native
- * thread, and it stops while the screen is not in view.
+ * Light snow over the whole app. Mounted once in the root layout (never per
+ * screen), so every screen shares the same flakes and they keep falling while
+ * you navigate. Touches pass through and it runs on the native thread.
  */
 function Snowfall() {
   const { width, height } = useWindowDimensions();
   const reduceMotion = useReducedMotion();
   const falls = useRef(FLAKES.map(() => new Animated.Value(0))).current;
 
-  useFocusEffect(
-    useCallback(() => {
-      if (reduceMotion) return;
-      const animations = falls.map((fall, i) =>
-        Animated.sequence([
-          Animated.delay(FLAKES[i].delay),
-          Animated.loop(
-            Animated.timing(fall, {
-              toValue: 1,
-              duration: FLAKES[i].duration,
-              easing: Easing.linear,
-              useNativeDriver: true,
-              isInteraction: false,
-            }),
-          ),
-        ]),
-      );
-      animations.forEach((animation) => animation.start());
-      return () => {
-        animations.forEach((animation) => animation.stop());
-        falls.forEach((fall) => fall.setValue(0));
-      };
-    }, [falls, reduceMotion]),
-  );
+  useEffect(() => {
+    if (reduceMotion) return;
+    const animations = falls.map((fall, i) =>
+      Animated.sequence([
+        Animated.delay(FLAKES[i].delay),
+        Animated.loop(
+          Animated.timing(fall, {
+            toValue: 1,
+            duration: FLAKES[i].duration,
+            easing: Easing.linear,
+            useNativeDriver: true,
+            isInteraction: false,
+          }),
+        ),
+      ]),
+    );
+    animations.forEach((animation) => animation.start());
+    return () => animations.forEach((animation) => animation.stop());
+  }, [falls, reduceMotion]);
 
   if (reduceMotion) return null;
 
