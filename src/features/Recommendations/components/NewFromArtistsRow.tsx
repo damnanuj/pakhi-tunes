@@ -12,6 +12,7 @@ import { usePlayerStore } from "src/features/Player/store/playerStore";
 import type { QueueSource } from "src/features/Player/types";
 import { PlayingArtworkIndicator } from "src/features/ArtistSongs/components/PlayingArtworkIndicator";
 import type { ArtistSong } from "src/types/artistSongs.types";
+import { useRefetchStaleOnFocus } from "../hooks/useRefetchStaleOnFocus";
 import { useNewFromArtists } from "../queries/homeRecsQuery";
 import { useShowRowSkeleton } from "src/features/Home/store/homeRowsStore";
 import { NewFromArtistsSkeleton } from "../skeletons/PersonalRowSkeletons";
@@ -148,6 +149,7 @@ const ReleaseCard = memo(function ReleaseCard({
 export default function NewFromArtistsRow({ bottomGap = 0 }: { bottomGap?: number }) {
   const router = useRouter();
   const query = useNewFromArtists();
+  useRefetchStaleOnFocus(query);
   const { data } = query;
   const { playSongFromQueue, togglePlayPause } = usePlayback();
   const releases = useMemo(() => data?.results ?? [], [data]);

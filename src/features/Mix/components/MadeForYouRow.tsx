@@ -14,6 +14,7 @@ import { useMixes } from "../queries/mixQuery";
 import { mixSource } from "../services/mix.service";
 import type { Mix } from "../types/mix.types";
 import { useShowRowSkeleton } from "src/features/Home/store/homeRowsStore";
+import { useRefetchStaleOnFocus } from "src/features/Recommendations/hooks/useRefetchStaleOnFocus";
 import MadeForYouSkeleton from "../skeletons/MadeForYouSkeleton";
 import MixCardArt, { MIX_CARD_GAP, MIX_CARD_WIDTH } from "./MixCardArt";
 
@@ -100,7 +101,10 @@ function MixCard({ mix }: { mix: Mix }) {
  */
 export default function MadeForYouRow({ bottomGap = 0 }: { bottomGap?: number }) {
   const query = useMixes();
-  const { data } = query;
+  const { data, isStale, isFetching, refetch } = query;
+  // → while a mix is the queue it must stay that mix, so nothing refreshes by itself
+  const isMixQueue = usePlayerStore((s) => s.queueSource?.type === "mix");
+  useRefetchStaleOnFocus({ isStale: isStale && !isMixQueue, isFetching, refetch });
   const mixes = data?.isLocked ? [] : (data?.mixes ?? []);
 
   const showSkeleton = useShowRowSkeleton("mixes", query, mixes.length > 0);

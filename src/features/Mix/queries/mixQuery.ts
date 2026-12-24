@@ -2,8 +2,8 @@ import { useQuery } from "@tanstack/react-query";
 import { useTasteListener } from "src/features/Taste/store/tasteStore";
 import { getMixes } from "../services/mix.service";
 
-/** → the server rebuilds at most every 15 min; plays and taste saves invalidate ["mixes"] */
-const MIXES_STALE_MS = 5 * 60 * 1000;
+/** → same as the server, which rebuilds at most every 15 min; plays and taste saves invalidate ["mixes"] */
+const MIXES_STALE_MS = 15 * 60 * 1000;
 
 export const MIX_QUERY_KEY = ["mixes"] as const;
 

@@ -9,6 +9,12 @@ import { tasteFieldsFromTrack } from "src/features/Taste/utils/tasteFields";
 import { useRecentContextsStore } from "src/features/Recents/store/recentContextsStore";
 import type { NewRecentContext } from "src/features/Recents/types/recents.types";
 import { recentContextFromPlay } from "src/features/Recents/utils/recentContext";
+import { startHomeRefreshRound } from "src/features/Home/store/homeRefreshStore";
+import {
+  isWaitingForFirstListen,
+  markNewFromArtistsStale,
+  refreshEmptyRows,
+} from "src/features/Home/utils/personalRows";
 import {
   canGuestListenMore,
   useGuestListeningStore,
@@ -66,6 +72,8 @@ type PlaySession = {
   segmentStartedAt: number | null;
   /** Whether the server has been told this play started. */
   playCounted: boolean;
+  /** Set once the 30s mark was handled (see unlockRowsEarly). */
+  unlockChecked: boolean;
   lastPositionMs: number;
 };
 
@@ -201,14 +209,31 @@ function flush(play: PlaySession, now = Date.now(), endReason?: PlayEndReason) {
       if (!refreshesMixes) return;
       // → a song played from a mix never refreshes the mixes: the queue must stay that mix
       if (play.source.sourceType !== "mix") {
-        void queryClient.invalidateQueries({ queryKey: ["mixes"] });
+        // → Home may ask for them at the same moment: one request is enough
+        void queryClient.invalidateQueries({ queryKey: ["mixes"] }, { cancelRefetch: false });
       }
       // → a new seed may exist now: refetched when Home is next in focus, not right away
       void queryClient.invalidateQueries({ queryKey: ["homeRecs", "because"], refetchType: "none" });
+      markNewFromArtistsStale();
+      refreshEmptyRows();
+      startHomeRefreshRound();
     })
     .catch(() => {
       /* sendReport already logs; keep the chain alive */
     });
+}
+
+/**
+ * 30s into a song: when Home still has no Daily Mixes or "Because you listened to",
+ * report the play now and load them, so they don't wait for the song to end.
+ * Rows with content only change between songs.
+ */
+function unlockRowsEarly(play: PlaySession) {
+  if (play.unlockChecked || listenedSoFar(play) < MIX_LISTEN_MS + MIN_REPORT_MS) return;
+  play.unlockChecked = true;
+  if (!isWaitingForFirstListen()) return;
+  flush(play);
+  sendChain = sendChain.then(refreshEmptyRows);
 }
 
 type ReportArgs = {
@@ -293,6 +318,7 @@ export function beginPlay(track: ActiveTrack, { playing = false } = {}) {
     sentMs: 0,
     segmentStartedAt: null,
     playCounted: false,
+    unlockChecked: false,
     lastPositionMs: 0,
   };
   if (playing) openSegment(current);
@@ -325,6 +351,7 @@ export function onPlaybackProgress(positionSec: number, durationSec: number) {
     positionMs < WRAP_START_WINDOW_MS;
 
   play.lastPositionMs = positionMs;
+  unlockRowsEarly(play);
 
   if (wrapped) {
     const wasPlaying = play.segmentStartedAt !== null;

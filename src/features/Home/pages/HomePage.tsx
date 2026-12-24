@@ -26,6 +26,7 @@ import TrendingSongsRow from "src/features/Recommendations/components/TrendingSo
 import TrendingPlaylistsRow from "src/features/Recommendations/components/TrendingPlaylistsRow";
 import { useHomeLanguages, useIsTasteLoaded } from "src/features/Taste/store/tasteStore";
 import { homeQueryKeys, useHomePageQueries } from "../hooks/useHomePageQueries";
+import { useRefreshHomeOnAppOpen } from "../store/homeRefreshStore";
 
 const SECTION_GAP = verticalScale(20);
 
@@ -58,6 +59,7 @@ function HomeSections() {
 }
 
 export default function HomePage() {
+  useRefreshHomeOnAppOpen();
   const isRestoring = useIsRestoring();
   const isTasteLoaded = useIsTasteLoaded();
   // → both saved copies must be in memory: the Home data, and who finished the Music DNA setup
