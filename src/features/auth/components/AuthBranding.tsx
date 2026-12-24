@@ -1,6 +1,7 @@
-import { Image, UIManager, View } from "react-native";
+import { Image, View } from "react-native";
 import { YStack } from "tamagui";
 import MyText from "src/components/MyText";
+import { canPlayLottie } from "src/utils/functions/canPlayLottie";
 import { verticalScale, moderateScale } from "src/utils/functions/dimensions";
 import themeColors from "src/utils/theme/colors";
 
@@ -8,14 +9,6 @@ const PAKHI_LOTTIE = require("../../../../assets/lottie/pakhi-logo.json");
 const PAKHI_BIRD_ICON = require("../../../../assets/images/pakhi-bird-icon.png");
 const AUTH_BRAND_ICON_SIZE = moderateScale(156);
 const LOGO_TOP_CROP = moderateScale(30);
-
-function canPlayLottie() {
-  try {
-    return UIManager.getViewManagerConfig?.("LottieAnimationView") != null;
-  } catch {
-    return false;
-  }
-}
 
 function AuthLogo() {
   if (canPlayLottie()) {

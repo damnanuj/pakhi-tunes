@@ -1,6 +1,6 @@
 import { Image } from "react-native";
 import { useRouter } from "expo-router";
-import { XStack, YStack } from "tamagui";
+import { XStack } from "tamagui";
 import { Sparkles } from "@tamagui/lucide-icons";
 import {
   scale,
@@ -9,6 +9,7 @@ import {
 import themeColors from "src/utils/theme/colors";
 import MyText from "src/components/MyText";
 import CircularButton from "src/components/CircularButton";
+import HeaderSnowman from "src/components/HeaderSnowman";
 import ScreenHeader from "src/components/ScreenHeader";
 import { trackRecapEvent, useRecapAvailability } from "src/features/Recap";
 
@@ -18,7 +19,7 @@ const BRAND_ICON_SIZE = moderateScale(40);
 /**
  * Reusable header for tab screens (Home, Search, Library).
  * Shows "Pakhi Tunes" on the left; the recap shortcut (while it is open) and
- * the FREE MUSIC badge on the right.
+ * the dancing snowman on the right.
  */
 export default function AppHeader() {
   const router = useRouter();
@@ -62,22 +63,7 @@ export default function AppHeader() {
               />
             </CircularButton>
           ) : null}
-          <CircularButton>
-            <YStack items="center" justify="center">
-              <MyText
-                fontSize={moderateScale(8)}
-                color={themeColors.dark.accent}
-              >
-                FREE
-              </MyText>
-              <MyText
-                fontSize={moderateScale(8)}
-                color={themeColors.dark.accent}
-              >
-                MUSIC
-              </MyText>
-            </YStack>
-          </CircularButton>
+          <HeaderSnowman />
         </XStack>
       }
     />
