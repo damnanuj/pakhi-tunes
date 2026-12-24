@@ -1,4 +1,4 @@
-import { moderateScale, scale, SCREEN_WIDTH, verticalScale } from "src/utils/functions/dimensions";
+import { moderateScale, scale, verticalScale } from "src/utils/functions/dimensions";
 
 /** Sizes shared by the Home rows and their skeletons, so loading looks exactly like the cards. */
 
@@ -31,23 +31,25 @@ export const TRENDING_LAYOUT = {
   titleGap: verticalScale(12),
 } as const;
 
-// → whole numbers, so the 2×2 grid never wraps early because of rounding
-const PODIUM_GAP = Math.round(scale(8));
-const PODIUM_BLOCK_GAP = Math.round(scale(12));
-/** → how much of the next five shows at the screen's edge */
-const PODIUM_PEEK = scale(18);
-// → big = 2 small + gap, so one block is 4 small covers and 3 gaps wide
-const PODIUM_SMALL = Math.floor(
-  (SCREEN_WIDTH - ROW_SIDE - PODIUM_BLOCK_GAP - PODIUM_PEEK - PODIUM_GAP * 3) / 4
-);
-
-export const PODIUM_LAYOUT = {
-  small: PODIUM_SMALL,
-  big: PODIUM_SMALL * 2 + PODIUM_GAP,
-  gap: PODIUM_GAP,
-  blockGap: PODIUM_BLOCK_GAP,
-  blockWidth: PODIUM_SMALL * 4 + PODIUM_GAP * 3,
-  bigRadius: moderateScale(16),
-  smallRadius: moderateScale(10),
+/**
+ * Numbers behind the trending covers: huge for number one, small for 2–10.
+ * digit = width of one digit · digitStep = where the next one starts ("10") · overlap = part behind the cover
+ */
+export const RANK_LAYOUT = {
+  cover: moderateScale(116),
+  radius: moderateScale(12),
+  gap: scale(12),
   titleGap: verticalScale(12),
+  first: {
+    digit: moderateScale(74),
+    digitStep: moderateScale(56),
+    overlap: moderateScale(20),
+    stroke: moderateScale(2.5),
+  },
+  rest: {
+    digit: moderateScale(42),
+    digitStep: moderateScale(32),
+    overlap: moderateScale(8),
+    stroke: moderateScale(2),
+  },
 } as const;

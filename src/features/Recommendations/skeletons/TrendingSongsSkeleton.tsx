@@ -1,14 +1,16 @@
 import { ScrollView, View } from "react-native";
 import { XStack, YStack } from "tamagui";
 import SkeletonPlaceholder from "src/components/SkeletonPlaceholder";
-import { moderateScale, scale } from "src/utils/functions/dimensions";
-import { PODIUM_LAYOUT, ROW_SIDE } from "../utils/rowLayout";
+import themeColors from "src/utils/theme/colors";
+import { moderateScale, scale, verticalScale } from "src/utils/functions/dimensions";
+import RankNumber, { rankOffset } from "../components/RankNumber";
+import { RANK_LAYOUT, ROW_SIDE } from "../utils/rowLayout";
 
 const LINE_RADIUS = moderateScale(4);
 
-/** "Trending songs" while loading: one podium, with the next one peeking in. */
+/** "Trending songs" while loading: the real numbers, dimmed, with pulsing covers. */
 export function TrendingSongsRowSkeleton({ bottomGap = 0 }: { bottomGap?: number }) {
-  const { big, small, gap, blockGap, bigRadius, smallRadius, titleGap } = PODIUM_LAYOUT;
+  const { cover, radius, gap, titleGap } = RANK_LAYOUT;
 
   return (
     <YStack style={{ marginBottom: bottomGap }}>
@@ -20,17 +22,33 @@ export function TrendingSongsRowSkeleton({ bottomGap = 0 }: { bottomGap?: number
         horizontal
         scrollEnabled={false}
         showsHorizontalScrollIndicator={false}
-        contentContainerStyle={{ paddingHorizontal: ROW_SIDE, gap: blockGap }}
+        contentContainerStyle={{ paddingHorizontal: ROW_SIDE, gap }}
       >
-        <View style={{ flexDirection: "row", gap }}>
-          <SkeletonPlaceholder width={big} height={big} borderRadius={bigRadius} />
-          <View style={{ width: small * 2 + gap, flexDirection: "row", flexWrap: "wrap", gap }}>
-            {[2, 3, 4, 5].map((rank) => (
-              <SkeletonPlaceholder key={rank} width={small} height={small} borderRadius={smallRadius} />
-            ))}
+        {[1, 2, 3].map((rank) => (
+          <View key={rank}>
+            <View style={{ position: "absolute", left: 0, top: 0 }}>
+              <RankNumber rank={rank} color={themeColors.dark.borderSecondary} />
+            </View>
+            <View style={{ marginLeft: rankOffset(rank) }}>
+              {/* → solid base, so the number doesn't show through the pulsing cover */}
+              <View style={{ borderRadius: radius, backgroundColor: themeColors.dark.background }}>
+                <SkeletonPlaceholder width={cover} height={cover} borderRadius={radius} />
+              </View>
+              <SkeletonPlaceholder
+                width={cover * 0.8}
+                height={moderateScale(13)}
+                borderRadius={LINE_RADIUS}
+                style={{ marginTop: verticalScale(11) }}
+              />
+              <SkeletonPlaceholder
+                width={cover * 0.55}
+                height={moderateScale(11)}
+                borderRadius={LINE_RADIUS}
+                style={{ marginTop: verticalScale(6) }}
+              />
+            </View>
           </View>
-        </View>
-        <SkeletonPlaceholder width={big} height={big} borderRadius={bigRadius} />
+        ))}
       </ScrollView>
     </YStack>
   );
