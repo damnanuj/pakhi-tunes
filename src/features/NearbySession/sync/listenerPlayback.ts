@@ -63,7 +63,7 @@ let jumpDelayMs = 150;
 let isLearning = false;
 
 /** Where the host is in the song at a given moment. */
-export function hostPosition(target: HostState, now = Date.now()) {
+function hostPosition(target: HostState, now = Date.now()) {
   const position = target.playing ? target.positionMs + now - target.at : target.positionMs;
   if (!target.trackDuration) return position;
   return target.repeatMode === "one"

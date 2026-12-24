@@ -56,13 +56,12 @@ import ListenerCountBadge from "src/features/NearbySession/components/ListenerCo
 import RoomStatusBanner from "src/features/NearbySession/components/RoomStatusBanner";
 import {
   selectHostName,
-  selectRoomCode,
   useNearbySessionStore,
 } from "src/features/NearbySession/store/nearbySessionStore";
 import { leaveSession } from "src/features/NearbySession/sync/roomSync";
 import {
   openListenTogether,
-  resolveListenTogetherTab,
+  selectListenTogetherTab,
 } from "src/features/NearbySession/utils/openListenTogether";
 import {
   ghostControlStyle,
@@ -384,31 +383,23 @@ export default function FullPlayerPage() {
   const sessionRole = useNearbySessionStore((s) => s.role);
   const listenerCount = useNearbySessionStore((s) => s.roomListeners.length);
   const hostName = useNearbySessionStore(selectHostName);
-  const roomCode = useNearbySessionStore(selectRoomCode);
-  const sessionVisibility = useNearbySessionStore(
-    (s) => s.activeSession?.visibility
-  );
   const hostRepeatMode = useNearbySessionStore((s) => s.activeSession?.repeatMode ?? "off");
   const isListener = sessionRole === "listener";
   const isHost = sessionRole === "host";
-  const listenTogetherTab = resolveListenTogetherTab(
-    roomCode,
-    sessionVisibility
-  );
+  const listenTogetherTab = useNearbySessionStore(selectListenTogetherTab);
   const listenTogetherLabel =
     listenTogetherTab === "room" ? "Room" : "Nearby";
   const displayRepeatMode = isListener ? hostRepeatMode : repeatMode;
 
   // A listener whose host cleared the song stays in the room and waits for the
   // next one, so only leave the screen when there is no session holding it open.
-  const isWaitingForHostTrack = isListener && Boolean(sessionVisibility);
 
   useEffect(() => {
     if (activeTrack) {
       hasExitedRef.current = false;
       return;
     }
-    if (isWaitingForHostTrack || hasExitedRef.current) return;
+    if (isListener || hasExitedRef.current) return;
 
     // This screen owns the exit: leave paths clear the track and let this run,
     // so there is exactly one navigation no matter what cleared playback.
@@ -418,7 +409,7 @@ export default function FullPlayerPage() {
     } else {
       router.replace("/(tabs)/home");
     }
-  }, [activeTrack, isWaitingForHostTrack, router]);
+  }, [activeTrack, isListener, router]);
 
   const progress = useMemo(() => {
     if (!durationMillis || durationMillis <= 0) return 0;
@@ -529,12 +520,12 @@ export default function FullPlayerPage() {
       <PlayerPlaceholder
         title={isListener ? "Listening Together" : "Playing Now"}
         message={
-          isWaitingForHostTrack
+          isListener
             ? `Waiting for ${hostName} to play a song`
             : "Playback stopped"
         }
         rightContent={headerRightContent}
-        showSpinner={isWaitingForHostTrack}
+        showSpinner={isListener}
       />
     );
   }

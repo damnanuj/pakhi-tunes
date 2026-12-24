@@ -9,7 +9,7 @@ export type SessionListener = {
   avatar: string | null;
 };
 
-export type SessionQueueAddedBy = {
+type SessionQueueAddedBy = {
   userId: string;
   name: string;
   avatar: string | null;
@@ -29,7 +29,7 @@ export type SessionQueueTrack = {
   addedAt: string;
 };
 
-export type SessionQueueAddPayload = {
+type SessionQueueAddPayload = {
   songId: string;
   encryptedId?: string;
   title: string;

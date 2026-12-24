@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useState } from "react";
 import { View } from "react-native";
 import { YStack } from "tamagui";
 import { useLocalSearchParams, useRouter } from "expo-router";
@@ -10,28 +10,19 @@ import { useScrollBottomInset } from "src/hooks";
 import { useAuth } from "src/features/auth/hooks/useAuth";
 import NearbySessionsPanel from "../components/NearbySessionsPanel";
 import PrivateRoomPanel from "../components/PrivateRoomPanel";
-import { selectRoomCode, useNearbySessionStore } from "../store/nearbySessionStore";
+import { useNearbySessionStore } from "../store/nearbySessionStore";
 import {
   NEARBY_HOME_REDIRECT,
   redirectToSignInForNearby,
 } from "../utils/nearbyAuthGate";
-
-type SessionTabId = "nearby" | "room";
+import { selectListenTogetherTab, type ListenTogetherTab } from "../utils/openListenTogether";
 
 const SESSION_TABS: PillTabItem[] = [
   { id: "nearby", label: "Nearby" },
   { id: "room", label: "Room" },
 ];
 
-function resolveInitialTab(
-  roomCode: string | null,
-  visibility: string | undefined
-): SessionTabId {
-  if (roomCode || visibility === "private") return "room";
-  return "nearby";
-}
-
-function parseTabParam(tab: string | string[] | undefined): SessionTabId | null {
+function parseTabParam(tab: string | string[] | undefined): ListenTogetherTab | null {
   const value = Array.isArray(tab) ? tab[0] : tab;
   return value === "nearby" || value === "room" ? value : null;
 }
@@ -40,13 +31,10 @@ export default function NearbySessionsPage() {
   const router = useRouter();
   const { tab } = useLocalSearchParams<{ tab?: string | string[] }>();
   const { isAuthenticated, isHydrated } = useAuth();
-  const roomCode = useNearbySessionStore(selectRoomCode);
-  const activeSession = useNearbySessionStore((s) => s.activeSession);
+  const currentTab = useNearbySessionStore(selectListenTogetherTab);
   const requestedTab = parseTabParam(tab);
 
-  const [activeTab, setActiveTab] = useState<SessionTabId>(() =>
-    requestedTab ?? resolveInitialTab(roomCode, activeSession?.visibility)
-  );
+  const [activeTab, setActiveTab] = useState(requestedTab ?? currentTab);
 
   const scrollBottomPadding = useScrollBottomInset({
     includeTabBar: true,
@@ -59,16 +47,10 @@ export default function NearbySessionsPage() {
   }, [isAuthenticated, isHydrated, router]);
 
   useEffect(() => {
-    if (requestedTab) {
-      setActiveTab(requestedTab);
-      return;
-    }
-    if (roomCode || activeSession?.visibility === "private") {
-      setActiveTab("room");
-    }
-  }, [activeSession?.visibility, requestedTab, roomCode]);
-
-  const tabs = useMemo(() => SESSION_TABS, []);
+    if (requestedTab) setActiveTab(requestedTab);
+    // → joining or creating a room opens its tab
+    else if (currentTab === "room") setActiveTab("room");
+  }, [currentTab, requestedTab]);
 
   return (
     <YStack flex={1} bg={themeColors.dark.background}>
@@ -76,9 +58,9 @@ export default function NearbySessionsPage() {
 
       <View style={{ paddingVertical: verticalScale(12) }}>
         <PillTabs
-          tabs={tabs}
+          tabs={SESSION_TABS}
           activeId={activeTab}
-          onTabChange={(id) => setActiveTab(id as SessionTabId)}
+          onTabChange={(id) => setActiveTab(id as ListenTogetherTab)}
         />
       </View>
 
