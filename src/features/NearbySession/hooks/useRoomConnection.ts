@@ -6,6 +6,7 @@ import { ENV } from "src/utils/constants/env";
 import { sessionSocketService } from "../services/sessionSocket.service";
 import { useNearbySessionStore } from "../store/nearbySessionStore";
 import { resyncRoom } from "../sync/roomSync";
+import { isClockOld, measureServerClock } from "../sync/serverClock";
 
 /** After an unanswered or failed sync, the next try waits this long. */
 const RESYNC_GAP_MS = 5_000;
@@ -15,7 +16,12 @@ let resyncedAt = 0;
 /** Reconnects or syncs again if this phone fell out of its room. Cheap when all is well. */
 function keepInRoom() {
   const { role, isConnected } = useNearbySessionStore.getState();
-  if (!role || (isConnected && sessionSocketService.isConnected())) return;
+  if (!role) return;
+  if (isConnected && sessionSocketService.isConnected()) {
+    // → also notices a connection that died silently
+    if (isClockOld()) void measureServerClock();
+    return;
+  }
   sessionSocketService.connect();
   if (Date.now() - resyncedAt < RESYNC_GAP_MS) return;
   resyncedAt = Date.now();

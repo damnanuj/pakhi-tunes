@@ -10,8 +10,9 @@ import {
 import { selectRoomCode, useNearbySessionStore } from "../store/nearbySessionStore";
 import type { ActiveSession, SessionListener } from "../types/session.types";
 import { currentPlayback, shareTrack } from "./hostPlayback";
-import { followHost } from "./listenerPlayback";
+import { followHost, stopFollowing } from "./listenerPlayback";
 import { applyRoomQueue, forgetRoomQueue } from "./roomQueue";
+import { measureServerClock } from "./serverClock";
 
 type RoomRole = "host" | "listener";
 /** Why a room closed; "gone" when it was already closed as this phone came back. */
@@ -20,6 +21,7 @@ export type CloseReason = "ended" | "host-left" | "idle" | "gone";
 /** Enters the room on the server. The answer has the whole room as it is right now. */
 export async function requestRoom(role: RoomRole, sessionId: string): Promise<RoomAnswer> {
   if (!(await sessionSocketService.ready())) return OFFLINE;
+  void measureServerClock();
   if (role === "listener") return sessionSocketService.request("listener:join", { sessionId });
   const playback = await currentPlayback();
   return sessionSocketService.request("host:start", { sessionId, playback });
@@ -35,7 +37,7 @@ export function showRoom(role: RoomRole, session: ActiveSession) {
     isHostConnected: role === "host" || session.hostConnected !== false,
   });
   applyRoomQueue(session.queue ?? []);
-  if (role === "listener") followHost(session);
+  if (role === "listener") followHost({ ...session, sentAt: session.positionAt });
 }
 
 export function showListeners(roomListeners: SessionListener[]) {
@@ -79,6 +81,7 @@ async function resync() {
 
 /** Leaves the room on this phone only: no more messages, nothing shown. */
 export function forgetRoom() {
+  stopFollowing();
   resetPositionSyncSuspension();
   forgetRoomQueue();
   useNearbySessionStore.getState().resetSession();

@@ -40,6 +40,7 @@ import {
   shareSeek,
   shareTrack,
 } from "src/features/NearbySession/sync/hostPlayback";
+import { resumeWithHost } from "src/features/NearbySession/sync/listenerPlayback";
 import { addToRoomQueue } from "src/features/NearbySession/sync/roomActions";
 import { takeNextRoomSong } from "src/features/NearbySession/sync/roomQueue";
 import { stopListening } from "src/features/NearbySession/sync/roomSync";
@@ -633,8 +634,9 @@ export function PlayerProvider({ children }: { children: ReactNode }) {
   useEffect(() => {
     setPlaybackRemoteHandlers({
       play: () => {
-        if (isListenerMode()) return;
-        void TrackPlayer.play();
+        // → a listener only rejoins the sound, e.g. after a phone call
+        if (isListenerMode()) resumeWithHost();
+        else void TrackPlayer.play();
       },
       pause: () => {
         if (isListenerMode()) return;

@@ -1,4 +1,3 @@
-import TrackPlayer from "react-native-track-player";
 import { fetchSongDetail } from "src/features/Downloads/queries/songDetailQuery";
 import { usePlayerStore } from "src/features/Player/store/playerStore";
 import type { ActiveTrack } from "src/features/Player/types";
@@ -6,6 +5,8 @@ import { getPreferredStreamUrl } from "src/features/Player/utils/streamUrl";
 import { sessionSocketService } from "../services/sessionSocket.service";
 import { isHostMode } from "../store/nearbySessionStore";
 import type { RoomPlayback, RoomTrack } from "../types/session.types";
+import { readPosition } from "./readPosition";
+import { toServerTime } from "./serverClock";
 
 /** How often listeners hear where the host is, even if nothing changed. */
 const HEARTBEAT_MS = 3_000;
@@ -53,10 +54,10 @@ async function toRoomTrack(track: ActiveTrack): Promise<RoomTrack> {
 async function readPlayer() {
   const { isPlaying, repeatMode } = usePlayerStore.getState();
   if (isStarting) return { positionMs: 0, playing: false, loading: true, repeatMode };
-  const { position } = await TrackPlayer.getProgress();
+  const { positionMs, at } = await readPosition();
   // → during a phone call the player still says "playing"
   const playing = isPlaying && Date.now() - heardAt < SILENT_AFTER_MS;
-  return { positionMs: Math.round(position * 1000), playing, repeatMode };
+  return { positionMs, at: toServerTime(at), playing, repeatMode };
 }
 
 /** Song, position and play/pause together: for opening a room or coming back to it. */
@@ -91,9 +92,9 @@ async function sharePosition(event: string, soughtMs?: number) {
   const isCurrent = () =>
     shared.trackId === trackId && usePlayerStore.getState().activeTrack?.id === trackId;
   if (!trackId || !isHostMode() || !isCurrent()) return;
-  const { positionMs, repeatMode } = await readPlayer();
+  const player = await readPlayer();
   if (!isCurrent()) return;
-  sessionSocketService.emit(event, { positionMs: soughtMs ?? positionMs, repeatMode });
+  sessionSocketService.emit(event, { ...player, positionMs: soughtMs ?? player.positionMs });
 }
 
 /** From the native player, so the lock screen, headphones and phone calls count too. */

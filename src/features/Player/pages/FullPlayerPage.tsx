@@ -388,8 +388,7 @@ export default function FullPlayerPage() {
   const sessionVisibility = useNearbySessionStore(
     (s) => s.activeSession?.visibility
   );
-  const hostRepeatMode = useNearbySessionStore((s) => s.hostRepeatMode);
-  const hostAnchor = useNearbySessionStore((s) => s.hostPlaybackAnchor);
+  const hostRepeatMode = useNearbySessionStore((s) => s.activeSession?.repeatMode ?? "off");
   const isListener = sessionRole === "listener";
   const isHost = sessionRole === "host";
   const listenTogetherTab = resolveListenTogetherTab(
@@ -399,9 +398,6 @@ export default function FullPlayerPage() {
   const listenTogetherLabel =
     listenTogetherTab === "room" ? "Room" : "Nearby";
   const displayRepeatMode = isListener ? hostRepeatMode : repeatMode;
-  const displayIsPlaying = isListener
-    ? (hostAnchor?.playing ?? isPlaying)
-    : isPlaying;
 
   // A listener whose host cleared the song stays in the room and waits for the
   // next one, so only leave the screen when there is no session holding it open.
@@ -745,7 +741,7 @@ export default function FullPlayerPage() {
                 onPress={onPlayPause}
                 accessibilityRole="button"
                 accessibilityLabel={
-                  showMainFabSpinner ? "Loading" : displayIsPlaying ? "Pause" : "Play"
+                  showMainFabSpinner ? "Loading" : isPlaying ? "Pause" : "Play"
                 }
                 android_ripple={
                   isListener
@@ -775,7 +771,7 @@ export default function FullPlayerPage() {
                     color={themeColors.dark.onAccent}
                     size="large"
                   />
-                ) : displayIsPlaying ? (
+                ) : isPlaying ? (
                   <Pause
                     size={moderateScale(30)}
                     color={themeColors.dark.onAccent}

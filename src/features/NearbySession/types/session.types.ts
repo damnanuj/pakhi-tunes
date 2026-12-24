@@ -84,6 +84,8 @@ export type RoomTrack = {
 /** What the host's player is doing. */
 export type RoomPlayback = RoomTrack & {
   positionMs: number;
+  /** Server time at which positionMs was true. */
+  at?: number;
   playing: boolean;
   repeatMode?: RepeatMode;
   /** The host is still loading this song; play follows. */
@@ -99,7 +101,7 @@ export function sessionHasPlayableTrack(session: {
   return Boolean(session.trackId?.trim() && session.trackUri?.trim());
 }
 
-export function sessionToActiveTrack(session: NearbySession): ActiveTrack {
+export function sessionToActiveTrack(session: RoomTrack): ActiveTrack {
   return {
     id: session.trackId,
     uri: session.trackUri,

@@ -1,5 +1,4 @@
 import { create } from "zustand";
-import type { RepeatMode } from "src/features/Player/types";
 import type {
   ActiveSession,
   NearbySession,
@@ -8,12 +7,6 @@ import type {
   SessionRole,
 } from "../types/session.types";
 
-export type HostPlaybackAnchor = {
-  positionMs: number;
-  sentAt: number;
-  playing: boolean;
-};
-
 type RoomState = {
   /** What this phone is in the room, or null outside of one. */
   role: SessionRole;
@@ -21,13 +14,10 @@ type RoomState = {
   activeSession: ActiveSession | null;
   roomListeners: SessionListener[];
   roomQueue: SessionQueueTrack[];
-  hostRepeatMode: RepeatMode;
-  hostPlaybackAnchor: HostPlaybackAnchor | null;
   /** This phone is connected to the room. */
   isConnected: boolean;
   /** The host is connected; if not, the room waits for them. */
   isHostConnected: boolean;
-  isApplyingRemoteSync: boolean;
 };
 
 type NearbySessionState = RoomState & {
@@ -46,11 +36,8 @@ const NO_ROOM: RoomState = {
   activeSession: null,
   roomListeners: [],
   roomQueue: [],
-  hostRepeatMode: "off",
-  hostPlaybackAnchor: null,
   isConnected: false,
   isHostConnected: true,
-  isApplyingRemoteSync: false,
 };
 
 export const useNearbySessionStore = create<NearbySessionState>()((set) => ({
