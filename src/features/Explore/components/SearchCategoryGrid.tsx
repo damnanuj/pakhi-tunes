@@ -144,7 +144,6 @@ function SearchCategoryGrid({
     hasNextPage,
     isLoadingMore,
     refetch,
-    isPlaceholderData,
   } = useInfinitePaginatedQuery<
     CategoryItem,
     SearchCategoryResponse<CategoryItem>
@@ -240,7 +239,6 @@ function SearchCategoryGrid({
 
   const showSkeleton =
     cardItems.length === 0 &&
-    !isPlaceholderData &&
     (isLoading || (isFetching && debouncedQuery.length > 0));
 
   const showNoResults =

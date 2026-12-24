@@ -3,7 +3,9 @@ import { FlatList, ListRenderItem } from "react-native";
 import { useLocalSearchParams } from "expo-router";
 import { YStack } from "tamagui";
 import themeColors from "src/utils/theme/colors";
+import { moderateScale, scale, verticalScale } from "src/utils/functions/dimensions";
 import ConnectionErrorState from "src/components/ConnectionErrorState";
+import MyText from "src/components/MyText";
 import ScreenHeader from "src/components/ScreenHeader";
 import { useNetwork } from "src/contexts/NetworkContext";
 import ListFooterSpinner from "src/components/ListFooterSpinner";
@@ -105,6 +107,13 @@ export default function GenreSongsPage() {
           keyExtractor={keyExtractor}
           renderItem={renderItem}
           ListFooterComponent={listFooter}
+          ListEmptyComponent={
+            <YStack px={scale(20)} pt={verticalScale(24)}>
+              <MyText fontSize={moderateScale(14)} color={themeColors.dark.textMuted} textAlign="center">
+                No songs here right now. Pull down to try again.
+              </MyText>
+            </YStack>
+          }
           refreshControl={refreshControl}
           onScroll={onScroll}
           scrollEventThrottle={16}

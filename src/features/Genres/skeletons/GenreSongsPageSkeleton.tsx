@@ -16,6 +16,7 @@ export default function GenreSongsPageSkeleton() {
         paddingBottom: verticalScale(40),
       }}
       showsVerticalScrollIndicator={false}
+      scrollEnabled={false}
     />
   );
 }
