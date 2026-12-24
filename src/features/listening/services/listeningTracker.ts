@@ -36,6 +36,8 @@ import {
 const MIN_REPORT_MS = 1000;
 /** A play this long counts as "listened" on the server (unlocks Daily Mixes). */
 const MIX_LISTEN_MS = 30 * 1000;
+// → the server learns a song's language, artists and album only from a 70%+ listen
+const TASTE_COMPLETE_RATIO = 0.7;
 const PERIODIC_FLUSH_MS = 60_000;
 /** Repeat-one wrap detection: last position this close to the end... */
 const WRAP_END_WINDOW_MS = 5_000;
@@ -175,6 +177,9 @@ function flush(play: PlaySession, now = Date.now(), endReason?: PlayEndReason) {
 
   // → a 30s+ listen can unlock or refresh the Daily Mixes, once the server has it
   const refreshesMixes = isFinal && total >= MIX_LISTEN_MS;
+  // → same rule as the server: only these plays move the learned languages
+  const durationMs = Math.max(0, Number(play.track.durationSec) || 0) * 1000;
+  const teachesTaste = isFinal && durationMs > 0 && total >= durationMs * TASTE_COMPLETE_RATIO;
 
   // → the same 30s rule puts it on "Jump back in" (local, right away)
   if (refreshesMixes && play.context) {
@@ -184,6 +189,16 @@ function flush(play: PlaySession, now = Date.now(), endReason?: PlayEndReason) {
   sendChain = sendChain
     .then(() => sendReport(report))
     .then(() => {
+      if (teachesTaste) {
+        // → Home languages (New Songs, New Albums, Top Artists) come from the taste summary:
+        // re-read it now, so Home follows listening without an app restart
+        void queryClient.invalidateQueries({ queryKey: ["taste", "me"] });
+        // → trending follows learned languages on the server: refetched when Home is next in focus
+        void queryClient.invalidateQueries({
+          queryKey: ["homeRecs", "trendingPlaylists"],
+          refetchType: "none",
+        });
+      }
       if (!refreshesMixes) return;
       // → a song played from a mix never refreshes the mixes: the queue must stay that mix
       if (play.source.sourceType !== "mix") {

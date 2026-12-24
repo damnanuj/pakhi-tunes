@@ -6,6 +6,7 @@ import MyText from "src/components/MyText";
 import themeColors from "src/utils/theme/colors";
 import { moderateScale, scale, verticalScale } from "src/utils/functions/dimensions";
 import { useTrendingPlaylists } from "../queries/homeRecsQuery";
+import { useRefetchStaleOnFocus } from "../hooks/useRefetchStaleOnFocus";
 import type { TrendingPlaylist } from "../types/homeRecs.types";
 import { PlaylistDeckCard } from "./PlaylistDeckCard";
 
@@ -21,7 +22,10 @@ const GAP = scale(14);
  */
 export default function TrendingPlaylistsRow({ bottomGap = 0 }: { bottomGap?: number }) {
   const router = useRouter();
-  const { data } = useTrendingPlaylists();
+  const query = useTrendingPlaylists();
+  const { data } = query;
+  // → a full listen marks it stale (learned languages moved): refresh when Home is back in focus
+  useRefetchStaleOnFocus(query);
   const playlists = data?.results ?? [];
 
   const onOpen = useCallback(

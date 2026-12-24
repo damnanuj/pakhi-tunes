@@ -1,5 +1,6 @@
 import { keepPreviousData, useQuery } from "@tanstack/react-query";
-import { useTasteListener } from "src/features/Taste/store/tasteStore";
+import { useHomeLanguages, useTasteListener } from "src/features/Taste/store/tasteStore";
+import { languagesKey } from "src/features/Home/queries/newReleasesQuery";
 import {
   getBecauseYouListened,
   getNewFromArtists,
@@ -42,10 +43,12 @@ export function useNewFromArtists() {
   });
 }
 
+// → Home languages in the key: once listening moves them, the row refetches with the rest of Home
 export function useTrendingPlaylists() {
   const listener = useTasteListener();
+  const languages = useHomeLanguages();
   return useQuery({
-    queryKey: [...TRENDING_PLAYLISTS_QUERY_KEY, listener],
+    queryKey: [...TRENDING_PLAYLISTS_QUERY_KEY, listener, languagesKey(languages)],
     queryFn: () => getTrendingPlaylists(),
     staleTime: TRENDING_PLAYLISTS_STALE_MS,
     placeholderData: keepPreviousData,
@@ -56,8 +59,9 @@ export function useTrendingPlaylists() {
 /** → See all: the same blend, every playlist (the row is its first 12) */
 export function useAllTrendingPlaylists() {
   const listener = useTasteListener();
+  const languages = useHomeLanguages();
   return useQuery({
-    queryKey: [...TRENDING_PLAYLISTS_QUERY_KEY, "all", listener],
+    queryKey: [...TRENDING_PLAYLISTS_QUERY_KEY, "all", listener, languagesKey(languages)],
     queryFn: () => getTrendingPlaylists(TRENDING_PLAYLISTS_ALL_LIMIT),
     staleTime: TRENDING_PLAYLISTS_STALE_MS,
     placeholderData: keepPreviousData,
