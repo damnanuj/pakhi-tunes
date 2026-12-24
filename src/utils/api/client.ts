@@ -26,6 +26,7 @@ const apiClient = axios.create({
 const SILENT_RATE_LIMIT_PATHS: (string | RegExp)[] = [
   "/presence/",
   "/listening/report",
+  "/recents/sync",
   "/guests/ping",
   "/sessions/nearby",
   /\/recap\/\d+\/events\b/,

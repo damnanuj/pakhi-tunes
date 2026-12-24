@@ -78,6 +78,9 @@ export const endpoints = {
   mixes: {
     list: "/mixes",
   },
+  recents: {
+    sync: "/recents/sync",
+  },
   taste: {
     languages: "/taste/languages",
     artists: "/taste/artists",

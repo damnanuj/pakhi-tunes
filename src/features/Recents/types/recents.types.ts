@@ -27,3 +27,24 @@ export type RecentContext = {
 };
 
 export type NewRecentContext = Omit<RecentContext, "playedAtMs">;
+
+/** A tile as the server stores it: the song is a few plain fields. */
+export type RecentContextWire = Omit<RecentContext, "song"> & {
+  song?: {
+    songId: string;
+    encryptedId: string;
+    title: string;
+    artist: string;
+    artworkUrl: string;
+    albumId: string;
+    albumName: string;
+    durationSec: number;
+    language: string;
+  };
+};
+
+export type RecentsSyncResponse = {
+  data: { results: RecentContextWire[] };
+  error: Record<string, unknown>;
+  isSuccess: boolean;
+};
