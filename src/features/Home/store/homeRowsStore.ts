@@ -31,6 +31,12 @@ const useHomeRowsStore = create<HomeRowsState>()(
   )
 );
 
+/** → the account left this phone */
+export function forgetHomeRows(listener: string) {
+  const { [listener]: _forgotten, ...rowsFor } = useHomeRowsStore.getState().rowsFor;
+  useHomeRowsStore.setState({ rowsFor });
+}
+
 type RowQuery = Pick<UseQueryResult, "isPending" | "isSuccess" | "fetchStatus">;
 
 /**

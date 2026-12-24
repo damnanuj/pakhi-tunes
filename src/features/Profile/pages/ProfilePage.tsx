@@ -2,7 +2,6 @@ import React, { useRef, useState } from "react";
 import { ScrollView } from "react-native";
 import { YStack } from "tamagui";
 import { useRouter } from "expo-router";
-import { useQueryClient } from "@tanstack/react-query";
 import {
   scale,
   verticalScale,
@@ -12,21 +11,17 @@ import ConfirmDialog from "src/components/ConfirmDialog";
 import ScreenHeader from "src/components/ScreenHeader";
 import { useScrollBottomInset } from "src/hooks";
 import { useAuth } from "src/features/auth/hooks/useAuth";
+import { logOut } from "src/features/auth/services/logout.service";
 import { appToast } from "src/components/toast/appToastHelpers";
 import GuestProfileSection from "../components/GuestProfileSection";
 import AuthenticatedProfileSection from "../components/AuthenticatedProfileSection";
 import ProfileLibraryShortcuts from "../components/ProfileLibraryShortcuts";
 import ProfileMenu from "../components/ProfileMenu";
 import ProfileCreatorFooter from "../components/ProfileCreatorFooter";
-import { resetPlaybackPreferences } from "src/features/Player/store/playbackPreferences";
-import { FAVORITES_QUERY_KEY } from "src/features/favorites/hooks/useFavorites";
-import { HISTORY_QUERY_KEY } from "src/features/history/hooks/useHistoryList";
-import { clearRecapQueries } from "src/features/Recap";
 
 export default function ProfilePage() {
   const router = useRouter();
-  const queryClient = useQueryClient();
-  const { user, isAuthenticated, logout } = useAuth();
+  const { user, isAuthenticated } = useAuth();
   const [showLogoutConfirm, setShowLogoutConfirm] = useState(false);
   const scrollRef = useRef<ScrollView>(null);
 
@@ -48,19 +43,7 @@ export default function ProfilePage() {
 
   const handleLogoutConfirm = async () => {
     const displayName = user?.name ?? "Guest";
-    try {
-      const { unlinkDeviceUser } = await import(
-        "src/features/notifications/services/deviceRegistration"
-      );
-      await unlinkDeviceUser();
-    } catch {
-      // Non-blocking — device stays registered for broadcasts either way
-    }
-    logout();
-    resetPlaybackPreferences();
-    void queryClient.removeQueries({ queryKey: FAVORITES_QUERY_KEY });
-    void queryClient.removeQueries({ queryKey: HISTORY_QUERY_KEY });
-    clearRecapQueries(queryClient);
+    await logOut();
     appToast.loggedOut(displayName);
     scrollRef.current?.scrollTo({ y: 0, animated: true });
   };

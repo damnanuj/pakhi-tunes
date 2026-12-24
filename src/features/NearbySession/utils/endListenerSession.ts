@@ -1,18 +1,8 @@
+import { stopPlayer } from "src/features/Player/playerCleanup";
 import { usePlayerStore } from "src/features/Player/store/playerStore";
 import { leaveListenerSessionIfActive } from "./leaveListenerSession";
 
-type PlayerCleanup = () => Promise<void>;
-
-let playerCleanup: PlayerCleanup | null = null;
 let inFlight: Promise<boolean> | null = null;
-
-/**
- * PlayerContext owns the native player, so it registers its teardown here
- * instead of every caller needing the player context.
- */
-export function setListenerPlayerCleanup(cleanup: PlayerCleanup | null) {
-  playerCleanup = cleanup;
-}
 
 async function runTeardown(): Promise<boolean> {
   if (!leaveListenerSessionIfActive()) return false;
@@ -22,7 +12,7 @@ async function runTeardown(): Promise<boolean> {
   usePlayerStore.getState().setPlaybackLoading(false);
 
   try {
-    await playerCleanup?.();
+    await stopPlayer();
   } catch {
     // Store state is already cleared; a failed native reset must not leave the
     // listener stuck in a room that no longer exists.

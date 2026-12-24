@@ -39,4 +39,10 @@ export const useAuthStore = create<AuthState>()(
 
 export const getAuthToken = () => useAuthStore.getState().token;
 
+/** → who is signed in, or null for a guest */
+export const getAccountId = () => {
+  const { user, token } = useAuthStore.getState();
+  return token ? (user?.id ?? null) : null;
+};
+
 export const clearAuthSession = () => useAuthStore.getState().logout();

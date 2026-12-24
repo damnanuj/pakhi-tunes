@@ -25,6 +25,8 @@ type TasteState = {
   draft: TastePicks;
   setCompleted: (listener: string, completed: boolean) => void;
   setHomeLanguages: (listener: string, languages: string[] | null) => void;
+  /** → the account left this phone */
+  forget: (listener: string) => void;
   startDraft: (picks?: TastePicks) => void;
   toggleLanguage: (slug: string) => void;
   togglePick: (field: PickListField, pick: TastePick) => void;
@@ -56,6 +58,11 @@ export const useTasteStore = create<TasteState>()(
         const { [listener]: current, ...others } = get().homeLanguagesFor;
         if ((current?.join(",") ?? "") === (languages?.join(",") ?? "")) return;
         set({ homeLanguagesFor: languages?.length ? { ...others, [listener]: languages } : others });
+      },
+      forget: (listener) => {
+        const { [listener]: _completed, ...completedFor } = get().completedFor;
+        const { [listener]: _languages, ...homeLanguagesFor } = get().homeLanguagesFor;
+        set({ completedFor, homeLanguagesFor, draft: EMPTY_DRAFT });
       },
       // → editing starts from the saved picks, a first run from Hindi only
       startDraft: (picks) =>
