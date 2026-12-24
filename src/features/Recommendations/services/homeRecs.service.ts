@@ -31,11 +31,17 @@ export async function getNewFromArtists(): Promise<NewFromArtists> {
   return data?.data ?? { results: [] };
 }
 
-/** → trending playlists blended from the listener's languages (always a mix) */
-export async function getTrendingPlaylists(limit = HOME_ROW_LIMIT): Promise<TrendingPlaylists> {
+/**
+ * → trending playlists blended from the listener's languages (always a mix);
+ * with `language`, that one language only
+ */
+export async function getTrendingPlaylists(
+  limit = HOME_ROW_LIMIT,
+  language?: string
+): Promise<TrendingPlaylists> {
   const { data } = await apiClient.get<TrendingPlaylistsResponse>(
     endpoints.recommendations.trendingPlaylists,
-    { params: { limit } }
+    { params: language ? { limit, language } : { limit } }
   );
   return data?.data ?? { languages: [], results: [] };
 }

@@ -1,5 +1,5 @@
 import { useCallback, useMemo, useState } from "react";
-import { FlatList, type ListRenderItem, useWindowDimensions, View } from "react-native";
+import { ActivityIndicator, FlatList, type ListRenderItem, useWindowDimensions, View } from "react-native";
 import { useRouter } from "expo-router";
 import { YStack } from "tamagui";
 import MyText from "src/components/MyText";
@@ -12,7 +12,7 @@ import themeColors from "src/utils/theme/colors";
 import { moderateScale, scale, verticalScale } from "src/utils/functions/dimensions";
 import { formatLanguageLabel } from "src/utils/functions/formatLanguageLabel";
 import NewReleasesAllPageSkeleton from "src/features/Home/skeletons/NewReleasesAllPageSkeleton";
-import { useAllTrendingPlaylists } from "../queries/homeRecsQuery";
+import { useAllTrendingPlaylists, useTrendingPlaylistsByLanguage } from "../queries/homeRecsQuery";
 import type { TrendingPlaylist } from "../types/homeRecs.types";
 import { deckCoverSize, PlaylistDeckCard } from "../components/PlaylistDeckCard";
 
@@ -29,7 +29,8 @@ const columnWrapperStyle = {
 
 /**
  * Home → Trending playlists → See all: every trending playlist of the
- * listener's languages, in the same blend as the row, with a tab per language.
+ * listener's languages, in the same blend as the row. Tabs: All, the
+ * listener's languages, then every other language (loaded when opened).
  */
 export default function TrendingPlaylistsPage() {
   const router = useRouter();
@@ -40,31 +41,43 @@ export default function TrendingPlaylistsPage() {
   const [tab, setTab] = useState(ALL_TAB);
 
   const playlists = useMemo(() => data?.results ?? [], [data]);
-  // → a tab only for languages that have playlists, in the listener's order
-  const languages = useMemo(() => {
+  // → the listener's languages that made it into the blend, in their order
+  const ownLanguages = useMemo(() => {
     const present = new Set(playlists.map((playlist) => playlist.language));
     return (data?.languages ?? []).filter((language) => present.has(language));
   }, [data?.languages, playlists]);
-  const activeTab = tab === ALL_TAB || languages.includes(tab) ? tab : ALL_TAB;
+  // → every other language the source has, after the listener's own
+  const otherLanguages = useMemo(
+    () => (data?.supportedLanguages ?? []).filter((language) => !ownLanguages.includes(language)),
+    [data?.supportedLanguages, ownLanguages]
+  );
+  const activeTab =
+    tab === ALL_TAB || ownLanguages.includes(tab) || otherLanguages.includes(tab) ? tab : ALL_TAB;
+  const isOtherLanguage = otherLanguages.includes(activeTab);
+  const other = useTrendingPlaylistsByLanguage(isOtherLanguage ? activeTab : null);
 
   const tabs: PillTabItem[] = useMemo(
     () => [
       { id: ALL_TAB, label: "All" },
-      ...languages.map((language) => ({ id: language, label: formatLanguageLabel(language) })),
+      ...[...ownLanguages, ...otherLanguages].map((language) => ({
+        id: language,
+        label: formatLanguageLabel(language),
+      })),
     ],
-    [languages]
+    [ownLanguages, otherLanguages]
   );
-  const visible = useMemo(
-    () => (activeTab === ALL_TAB ? playlists : playlists.filter((p) => p.language === activeTab)),
-    [activeTab, playlists]
-  );
+  const visible = useMemo(() => {
+    if (isOtherLanguage) return other.data?.results ?? [];
+    return activeTab === ALL_TAB ? playlists : playlists.filter((p) => p.language === activeTab);
+  }, [activeTab, isOtherLanguage, other.data, playlists]);
+  const loadingOther = isOtherLanguage && other.isPending;
 
   // → two decks per row, filling the width between the side paddings
   const coverSize = deckCoverSize((width - SIDE_PADDING * 2 - COLUMN_GAP) / 2);
 
   const { refreshControl } = useRefreshable({
     onRefresh: async () => {
-      await refetch();
+      await (isOtherLanguage ? other.refetch() : refetch());
     },
   });
   const connectionErrorProps = useConnectionErrorProps({ isOffline, refetch, isFetching });
@@ -86,12 +99,12 @@ export default function TrendingPlaylistsPage() {
 
   const listHeader = useMemo(
     () =>
-      languages.length > 1 ? (
+      tabs.length > 2 ? (
         <YStack mb={verticalScale(16)}>
           <PillTabs tabs={tabs} activeId={activeTab} onTabChange={setTab} />
         </YStack>
       ) : null,
-    [activeTab, languages.length, tabs]
+    [activeTab, tabs]
   );
 
   if (isError && !data) {
@@ -131,9 +144,13 @@ export default function TrendingPlaylistsPage() {
         removeClippedSubviews
         ListEmptyComponent={
           <View style={{ alignItems: "center", paddingVertical: verticalScale(24) }}>
-            <MyText fontSize={moderateScale(14)} color={themeColors.dark.textMuted}>
-              No playlists yet
-            </MyText>
+            {loadingOther ? (
+              <ActivityIndicator color={themeColors.dark.accent} />
+            ) : (
+              <MyText fontSize={moderateScale(14)} color={themeColors.dark.textMuted}>
+                {isOtherLanguage && other.isError ? "Couldn't load playlists. Pull to retry." : "No playlists yet"}
+              </MyText>
+            )}
           </View>
         }
       />

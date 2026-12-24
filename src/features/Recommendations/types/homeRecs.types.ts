@@ -63,6 +63,12 @@ export type TrendingPlaylist = {
   language: string;
 };
 
-export type TrendingPlaylists = { languages: string[]; results: TrendingPlaylist[] };
+export type TrendingPlaylists = {
+  /** The listener's languages behind the blend (or the one asked for) */
+  languages: string[];
+  /** Every language the source has trending playlists for */
+  supportedLanguages?: string[];
+  results: TrendingPlaylist[];
+};
 
 export type TrendingPlaylistsResponse = ApiResponse<TrendingPlaylists>;

@@ -64,3 +64,15 @@ export function useAllTrendingPlaylists() {
     retry: 1,
   });
 }
+
+/** → See all, a language outside the listener's blend: loads when its tab opens */
+export function useTrendingPlaylistsByLanguage(language: string | null) {
+  const listener = useTasteListener();
+  return useQuery({
+    queryKey: [...TRENDING_PLAYLISTS_QUERY_KEY, "language", language, listener],
+    queryFn: () => getTrendingPlaylists(TRENDING_PLAYLISTS_ALL_LIMIT, language ?? undefined),
+    enabled: Boolean(language),
+    staleTime: TRENDING_PLAYLISTS_STALE_MS,
+    retry: 1,
+  });
+}
