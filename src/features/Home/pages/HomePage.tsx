@@ -5,6 +5,7 @@ import { verticalScale } from "src/utils/functions/dimensions";
 import themeColors from "src/utils/theme/colors";
 import AppHeader from "src/components/AppHeader";
 import ConnectionErrorState from "src/components/ConnectionErrorState";
+import Snowfall from "src/components/Snowfall";
 import { useNetwork } from "src/contexts/NetworkContext";
 import {
   useConnectionErrorProps,
@@ -108,6 +109,7 @@ export default function HomePage() {
           </View>
         ) : null}
       </View>
+      <Snowfall />
     </YStack>
   );
 }
