@@ -6,7 +6,6 @@ export function useAuth() {
   const isHydrated = useAuthStore((state) => state.isHydrated);
   const setSession = useAuthStore((state) => state.setSession);
   const setUser = useAuthStore((state) => state.setUser);
-  const logout = useAuthStore((state) => state.logout);
 
   return {
     user,
@@ -15,6 +14,5 @@ export function useAuth() {
     isHydrated,
     setSession,
     setUser,
-    logout,
   };
 }

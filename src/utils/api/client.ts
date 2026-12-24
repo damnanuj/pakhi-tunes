@@ -63,8 +63,13 @@ apiClient.interceptors.response.use(
       requestUrl.includes("/auth/login") ||
       requestUrl.includes("/auth/register");
 
-    if (status === 401 && !isAuthRequest) {
+    // → only when the current login was refused, not one that has been replaced since
+    const token = getAuthToken();
+    const isCurrentLogin =
+      Boolean(token) && error?.config?.headers?.Authorization === `Bearer ${token}`;
+    if (status === 401 && !isAuthRequest && isCurrentLogin) {
       clearAuthSession();
+      appToast.error("Your login has expired. Please sign in again.");
     }
 
     if (isRateLimitError(error) && !isSilentRateLimitUrl(requestUrl)) {
