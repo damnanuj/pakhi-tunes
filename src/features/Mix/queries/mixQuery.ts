@@ -1,4 +1,4 @@
-import { keepPreviousData, useQuery } from "@tanstack/react-query";
+import { useQuery } from "@tanstack/react-query";
 import { useTasteListener } from "src/features/Taste/store/tasteStore";
 import { getMixes } from "../services/mix.service";
 
@@ -7,14 +7,13 @@ const MIXES_STALE_MS = 5 * 60 * 1000;
 
 export const MIX_QUERY_KEY = ["mixes"] as const;
 
+/** → a refetch keeps the old mixes on screen; another account starts empty, never with these */
 export function useMixes() {
   const listener = useTasteListener();
   return useQuery({
     queryKey: [...MIX_QUERY_KEY, listener],
     queryFn: getMixes,
     staleTime: MIXES_STALE_MS,
-    // → old mixes stay on screen while a rebuild runs
-    placeholderData: keepPreviousData,
     retry: 1,
   });
 }

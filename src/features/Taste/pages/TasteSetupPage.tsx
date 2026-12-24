@@ -2,10 +2,12 @@ import { useEffect, useState } from "react";
 import { ActivityIndicator, Pressable, View } from "react-native";
 import { useRouter } from "expo-router";
 import { YStack } from "tamagui";
+import ConnectionErrorState from "src/components/ConnectionErrorState";
 import MyText from "src/components/MyText";
 import ScreenHeader from "src/components/ScreenHeader";
 import { appToast } from "src/components/toast/appToastHelpers";
-import { useDismissOnBack } from "src/hooks";
+import { useNetwork } from "src/contexts/NetworkContext";
+import { useConnectionErrorProps, useDismissOnBack } from "src/hooks";
 import { useMiniPlayerBottomInset } from "src/features/Player/hooks/useMiniPlayerBottomInset";
 import themeColors from "src/utils/theme/colors";
 import { moderateScale, scale, verticalScale } from "src/utils/functions/dimensions";
@@ -33,17 +35,21 @@ export default function TasteSetupPage() {
 
   const draft = useTasteStore((s) => s.draft);
   const startDraft = useTasteStore((s) => s.startDraft);
-  const { data: saved, isLoading } = useMyTaste();
+  const { isOffline } = useNetwork();
+  const { data: saved, isError, isFetching, fetchStatus, refetch } = useMyTaste();
+  const connectionErrorProps = useConnectionErrorProps({ isOffline, refetch, isFetching });
   const save = useSaveTaste();
   // → the mini player floats over this screen while a song plays: keep the button above it
   const miniPlayerInset = useMiniPlayerBottomInset();
 
-  // → start from what the listener saved before (editing), once
+  // → start from what the listener saved before (editing), once. Never without it: finishing
+  //   from a blank setup would replace the saved picks
   useEffect(() => {
-    if (ready || isLoading) return;
-    startDraft(saved?.picks);
+    if (ready || !saved) return;
+    startDraft(saved.picks);
     setReady(true);
-  }, [ready, isLoading, saved, startDraft]);
+  }, [ready, saved, startDraft]);
+  const loadFailed = !saved && (isError || fetchStatus === "paused");
 
   const isLast = step === STEPS.length - 1;
   const goBack = () => (step > 0 ? setStep(step - 1) : router.back());
@@ -66,7 +72,12 @@ export default function TasteSetupPage() {
   };
 
   const onNext = () => (isLast ? submit("completed") : setStep(step + 1));
-  const canContinue = draft.languages.length > 0 && !save.isPending;
+  // → nothing loaded yet means nothing to save: Skip only leaves
+  const onSkip = () => {
+    if (!ready) router.back();
+    else if (!save.isPending) submit("skipped");
+  };
+  const canContinue = ready && draft.languages.length > 0 && !save.isPending;
   const pickCount = [draft.artists, draft.albums, draft.playlists][step - 1]?.length ?? 0;
   const { title, subtitle, Body } = STEPS[step];
 
@@ -80,7 +91,7 @@ export default function TasteSetupPage() {
             fontSize={moderateScale(14)}
             weight="700"
             color={themeColors.dark.textMuted}
-            onPress={() => !save.isPending && submit("skipped")}
+            onPress={onSkip}
           >
             Skip
           </MyText>
@@ -100,6 +111,8 @@ export default function TasteSetupPage() {
       <View style={{ flex: 1 }}>
         {ready ? (
           <Body bottomPadding={FOOTER_SPACE + miniPlayerInset} />
+        ) : loadFailed ? (
+          <ConnectionErrorState {...connectionErrorProps} showDownloadsCta={false} compact />
         ) : (
           <ActivityIndicator color={themeColors.dark.accent} />
         )}

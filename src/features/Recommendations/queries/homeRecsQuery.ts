@@ -1,4 +1,4 @@
-import { keepPreviousData, useQuery } from "@tanstack/react-query";
+import { useQuery, type Query } from "@tanstack/react-query";
 import { useHomeLanguages, useTasteListener } from "src/features/Taste/store/tasteStore";
 import { languagesKey } from "src/features/Home/queries/newReleasesQuery";
 import {
@@ -21,13 +21,18 @@ const NEW_FROM_ARTISTS_STALE_MS = 6 * 60 * 60 * 1000;
 /** → upstream trending lists refresh every few hours */
 const TRENDING_PLAYLISTS_STALE_MS = 3 * 60 * 60 * 1000;
 
+/** → old rows stay while the languages change, but never carry over to another account */
+const keepForListener =
+  (listener: string) =>
+  <T>(previous: T | undefined, previousQuery: Pick<Query, "queryKey"> | undefined) =>
+    previousQuery?.queryKey.includes(listener) ? previous : undefined;
+
 export function useBecauseYouListened() {
   const listener = useTasteListener();
   return useQuery({
     queryKey: [...BECAUSE_QUERY_KEY, listener],
     queryFn: getBecauseYouListened,
     staleTime: BECAUSE_STALE_MS,
-    placeholderData: keepPreviousData,
     retry: 1,
   });
 }
@@ -38,7 +43,6 @@ export function useNewFromArtists() {
     queryKey: [...NEW_FROM_ARTISTS_QUERY_KEY, listener],
     queryFn: getNewFromArtists,
     staleTime: NEW_FROM_ARTISTS_STALE_MS,
-    placeholderData: keepPreviousData,
     retry: 1,
   });
 }
@@ -51,7 +55,7 @@ export function useTrendingPlaylists() {
     queryKey: [...TRENDING_PLAYLISTS_QUERY_KEY, listener, languagesKey(languages)],
     queryFn: () => getTrendingPlaylists(),
     staleTime: TRENDING_PLAYLISTS_STALE_MS,
-    placeholderData: keepPreviousData,
+    placeholderData: keepForListener(listener),
     retry: 1,
   });
 }
@@ -64,7 +68,7 @@ export function useAllTrendingPlaylists() {
     queryKey: [...TRENDING_PLAYLISTS_QUERY_KEY, "all", listener, languagesKey(languages)],
     queryFn: () => getTrendingPlaylists(TRENDING_PLAYLISTS_ALL_LIMIT),
     staleTime: TRENDING_PLAYLISTS_STALE_MS,
-    placeholderData: keepPreviousData,
+    placeholderData: keepForListener(listener),
     retry: 1,
   });
 }

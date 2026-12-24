@@ -1,5 +1,7 @@
 import { useCallback, useMemo } from "react";
 import { useQueries } from "@tanstack/react-query";
+import { MIX_QUERY_KEY } from "src/features/Mix/queries/mixQuery";
+import { HOME_RECS_QUERY_KEY } from "src/features/Recommendations/queries/homeRecsQuery";
 import { useMyTaste } from "src/features/Taste/queries/tasteQuery";
 import { useHomeLanguages, useIsTasteLoaded } from "src/features/Taste/store/tasteStore";
 import { getNewReleaseSongs } from "src/types/newReleases.types";
@@ -43,7 +45,8 @@ export function homeQueryKeys(languages: string[] | null) {
     getNewReleasesHomeAlbumsQueryOptions(languages).queryKey,
     getNewReleasesHomeSongsQueryOptions(languages).queryKey,
     // → personal rows refresh with the rest of Home
-    ["homeRecs"],
+    MIX_QUERY_KEY,
+    HOME_RECS_QUERY_KEY,
   ];
 }
 

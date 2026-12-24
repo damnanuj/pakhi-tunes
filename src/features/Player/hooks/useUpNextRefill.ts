@@ -11,33 +11,49 @@ const MAX_QUEUE_LENGTH = 200;
 /**
  * Keeps a recommendations queue going: near the end, fetch more songs seeded
  * by what is playing now (so the radio follows the listener's mood) and
- * append them. One attempt per queue length, so a failure never loops.
+ * append them. One attempt per playing song, so a failure never loops and the
+ * next song tries again.
  */
 export function useUpNextRefill() {
-  const attemptedForLengthRef = useRef<number | null>(null);
+  const attemptRef = useRef<string | null>(null);
+  // → the radio (its seed song) a refill is running for
+  const inFlightSeedRef = useRef<string | null>(null);
 
-  const isRadio = usePlayerStore((s) => s.queueSource?.type === "recommendations");
+  const radioSeed = usePlayerStore((s) =>
+    s.queueSource?.type === "recommendations" ? s.queueSource.seedSongId : null
+  );
   const queueLength = usePlayerStore((s) => s.queue.length);
   const queueIndex = usePlayerStore((s) => s.queueIndex);
   const activeTrackId = usePlayerStore((s) => s.activeTrack?.id ?? null);
 
   useEffect(() => {
-    if (!isRadio || !activeTrackId || isListenerMode()) return;
+    if (!radioSeed || !activeTrackId || isListenerMode()) return;
     if (queueLength <= 1 || queueLength >= MAX_QUEUE_LENGTH) return;
-    if (queueLength - 1 - queueIndex > REFILL_WHEN_LEFT) return;
-    if (attemptedForLengthRef.current === queueLength) return;
+    if (queueLength - 1 - queueIndex > REFILL_WHEN_LEFT) {
+      // → plenty left (a new radio, or one that was refilled): start over
+      attemptRef.current = null;
+      return;
+    }
+    const attempt = `${radioSeed}:${queueLength}:${activeTrackId}`;
+    if (attemptRef.current === attempt || inFlightSeedRef.current === radioSeed) return;
 
-    attemptedForLengthRef.current = queueLength;
+    attemptRef.current = attempt;
+    inFlightSeedRef.current = radioSeed;
     const queuedIds = usePlayerStore.getState().queue.map((s) => s.id);
 
     void getUpNextSongs(activeTrackId, queuedIds)
       .then((songs) => {
         const latest = usePlayerStore.getState();
+        // → another radio may have started meanwhile: these songs don't belong there
         if (latest.queueSource?.type !== "recommendations") return;
+        if (latest.queueSource.seedSongId !== radioSeed) return;
         latest.appendRecommendedSongs(songs);
       })
       .catch(() => {
-        // → keep playing what is queued; next length change can try again
+        // → keep playing what is queued; the next song tries again
+      })
+      .finally(() => {
+        if (inFlightSeedRef.current === radioSeed) inFlightSeedRef.current = null;
       });
-  }, [isRadio, activeTrackId, queueLength, queueIndex]);
+  }, [radioSeed, activeTrackId, queueLength, queueIndex]);
 }
