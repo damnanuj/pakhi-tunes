@@ -23,7 +23,8 @@ const FLAKES = Array.from({ length: FLAKE_COUNT }, (_, i) => {
     opacity: 0.25 + Math.random() * 0.3,
     sway: 8 + Math.random() * 14,
     duration: 9000 + Math.random() * 7000,
-    delay: Math.random() * 9000,
+    // Where in its fall the flake starts (0 top, 1 bottom); golden-ratio steps spread them evenly.
+    phase: (i * 0.618034) % 1,
   };
 });
 
@@ -31,6 +32,10 @@ const FLAKES = Array.from({ length: FLAKE_COUNT }, (_, i) => {
  * Light snow over the whole app. Mounted once in the root layout (never per
  * screen), so every screen shares the same flakes and they keep falling while
  * you navigate. Touches pass through and it runs on the native thread.
+ *
+ * While the phone is locked nothing is drawn but the animation clock runs on, so
+ * after unlocking every loop restarts at 0 together. Each flake's own `phase`
+ * keeps them spread over the screen then, instead of all dropping from the top.
  */
 function Snowfall() {
   const { width, height } = useWindowDimensions();
@@ -40,24 +45,23 @@ function Snowfall() {
   useEffect(() => {
     if (reduceMotion) return;
     const animations = falls.map((fall, i) =>
-      Animated.sequence([
-        Animated.delay(FLAKES[i].delay),
-        Animated.loop(
-          Animated.timing(fall, {
-            toValue: 1,
-            duration: FLAKES[i].duration,
-            easing: Easing.linear,
-            useNativeDriver: true,
-            isInteraction: false,
-          }),
-        ),
-      ]),
+      Animated.loop(
+        Animated.timing(fall, {
+          toValue: 1,
+          duration: FLAKES[i].duration,
+          easing: Easing.linear,
+          useNativeDriver: true,
+          isInteraction: false,
+        }),
+      ),
     );
     animations.forEach((animation) => animation.start());
     return () => animations.forEach((animation) => animation.stop());
   }, [falls, reduceMotion]);
 
   if (reduceMotion) return null;
+
+  const fallHeight = height + MAX_FLAKE_SIZE;
 
   return (
     <View
@@ -77,8 +81,9 @@ function Snowfall() {
               transform: [
                 {
                   translateY: falls[i].interpolate({
-                    inputRange: [0, 1],
-                    outputRange: [0, height + MAX_FLAKE_SIZE],
+                    // → from its phase to the bottom, back to the top, down to its phase again
+                    inputRange: [0, 1 - flake.phase, 1 - flake.phase, 1],
+                    outputRange: [flake.phase * fallHeight, fallHeight, 0, flake.phase * fallHeight],
                   }),
                 },
                 {
