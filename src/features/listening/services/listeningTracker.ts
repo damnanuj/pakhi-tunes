@@ -1,6 +1,6 @@
 import { AppState, type AppStateStatus } from "react-native";
 import { State } from "react-native-track-player";
-import { getAuthToken } from "src/features/auth/store/authStore";
+import { getAccountId, getAuthToken } from "src/features/auth/store/authStore";
 import { getGuestDeviceId } from "src/features/guest/store/guestStore";
 import type { ActiveTrack } from "src/features/Player/types";
 import { usePlayerStore } from "src/features/Player/store/playerStore";
@@ -57,6 +57,8 @@ type PlaySource = { sourceType: string; sourceId: string };
 
 type PlaySession = {
   track: ActiveTrack;
+  /** Account that started the play; null = guest. */
+  accountId: string | null;
   playId: string;
   /** Queue the song was started from, captured at the start of the play. */
   source: PlaySource;
@@ -85,6 +87,13 @@ let appStateSubscribed = false;
 function isAuthenticatedUser() {
   return Boolean(getAuthToken());
 }
+
+/**
+ * A play started by an account never counts for anyone else after a logout.
+ * A guest's play does move into the account they sign in to.
+ */
+const belongsToListener = (accountId: string | null) =>
+  accountId === null || accountId === getAccountId();
 
 function createPlayId(): string {
   return `${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 10)}`;
@@ -166,6 +175,7 @@ function currentRecentContext(track: ActiveTrack): NewRecentContext | null {
  * because it carries the skip / complete signal.
  */
 function flush(play: PlaySession, now = Date.now(), endReason?: PlayEndReason) {
+  if (!belongsToListener(play.accountId)) return;
   const total = listenedSoFar(play, now);
   const delta = Math.floor(total - play.sentMs);
   const isFinal = Boolean(endReason) && total > 0;
@@ -177,6 +187,7 @@ function flush(play: PlaySession, now = Date.now(), endReason?: PlayEndReason) {
 
   const report: ReportArgs = {
     track: play.track,
+    accountId: play.accountId,
     listenedMs: Math.max(0, delta),
     newPlay,
     playId: play.playId,
@@ -238,6 +249,7 @@ function unlockRowsEarly(play: PlaySession) {
 
 type ReportArgs = {
   track: ActiveTrack;
+  accountId: string | null;
   listenedMs: number;
   newPlay: boolean;
   playId: string;
@@ -247,8 +259,10 @@ type ReportArgs = {
   sourceId?: string;
 };
 
-async function sendReport({ track, ...report }: ReportArgs) {
+async function sendReport({ track, accountId, ...report }: ReportArgs) {
   if (!isListeningTrackingEnabled()) return;
+  // → checked again: reports wait in line, and the account may have left meanwhile
+  if (!belongsToListener(accountId)) return;
 
   try {
     const result = await reportListening({
@@ -295,6 +309,9 @@ export function endPlay(reason?: PlayEndReason) {
   syncPeriodicTimer();
 }
 
+/** Resolves once every report queued so far was sent (or failed). */
+export const waitForListeningReports = () => sendChain;
+
 /** User pressed Next (in app, notification or headphones) on the current song. */
 export function markPlaySkipped() {
   if (current) current.skipped = true;
@@ -310,6 +327,7 @@ export function beginPlay(track: ActiveTrack, { playing = false } = {}) {
   endPlay();
   current = {
     track,
+    accountId: getAccountId(),
     playId: createPlayId(),
     source: currentPlaySource(),
     context: currentRecentContext(track),

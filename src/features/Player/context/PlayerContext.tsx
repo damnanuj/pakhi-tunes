@@ -33,6 +33,7 @@ import {
 import { activeTrackToHistoryPayload } from "src/features/history/types/history.types";
 import { recordPlayToHistory } from "src/features/history/hooks/useRecordHistory";
 import { setPlaybackRemoteHandlers } from "../playbackRemoteBridge";
+import { setPlayerCleanup } from "../playerCleanup";
 import {
   emitHostHeartbeatIfHosting,
   emitHostPauseIfHosting,
@@ -45,9 +46,6 @@ import {
   isHostMode,
   useNearbySessionStore,
 } from "src/features/NearbySession/store/nearbySessionStore";
-import {
-  setListenerPlayerCleanup,
-} from "src/features/NearbySession/utils/endListenerSession";
 import { leaveListenerSessionIfActive } from "src/features/NearbySession/utils/leaveListenerSession";
 import { appToast } from "src/components/toast/appToastHelpers";
 import {
@@ -726,8 +724,8 @@ export function PlayerProvider({ children }: { children: ReactNode }) {
   }, [resetNativePlayer]);
 
   useEffect(() => {
-    setListenerPlayerCleanup(stopPlaybackAndClear);
-    return () => setListenerPlayerCleanup(null);
+    setPlayerCleanup(stopPlaybackAndClear);
+    return () => setPlayerCleanup(null);
   }, [stopPlaybackAndClear]);
 
   useEffect(() => {
