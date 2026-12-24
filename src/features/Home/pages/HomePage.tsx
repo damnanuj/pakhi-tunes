@@ -22,6 +22,7 @@ import MadeForYouRow from "src/features/Mix/components/MadeForYouRow";
 import JumpBackInGrid from "src/features/Recents/components/JumpBackInGrid";
 import BecauseYouListenedRow from "src/features/Recommendations/components/BecauseYouListenedRow";
 import NewFromArtistsRow from "src/features/Recommendations/components/NewFromArtistsRow";
+import TrendingSongsRow from "src/features/Recommendations/components/TrendingSongsRow";
 import TrendingPlaylistsRow from "src/features/Recommendations/components/TrendingPlaylistsRow";
 import { useHomeLanguages, useIsTasteLoaded } from "src/features/Taste/store/tasteStore";
 import { homeQueryKeys, useHomePageQueries } from "../hooks/useHomePageQueries";
@@ -39,6 +40,7 @@ function HomeSections() {
       <View style={{ marginBottom: SECTION_GAP }}>
         <FeaturedCards />
       </View>
+      <TrendingSongsRow bottomGap={SECTION_GAP} />
       <MadeForYouRow bottomGap={SECTION_GAP} />
       <BecauseYouListenedRow bottomGap={SECTION_GAP} />
       <View style={{ marginBottom: SECTION_GAP }}>

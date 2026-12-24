@@ -30,3 +30,16 @@ export const TRENDING_LAYOUT = {
   gap: scale(14),
   titleGap: verticalScale(12),
 } as const;
+
+export const RANK_LAYOUT = {
+  cover: moderateScale(116),
+  radius: moderateScale(12),
+  gap: scale(12),
+  titleGap: verticalScale(12),
+  /** Width of one big digit, and how far the next one starts after it ("10") */
+  digit: moderateScale(74),
+  digitStep: moderateScale(56),
+  /** How much of the number hides behind the cover */
+  overlap: moderateScale(20),
+  stroke: moderateScale(2.5),
+} as const;

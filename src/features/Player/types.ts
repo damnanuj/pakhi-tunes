@@ -32,6 +32,8 @@ export type QueueSource =
   | { type: "playlist"; id: string; name: string }
   | { type: "search" }
   | { type: "recommendations"; seedSongId: string; name?: string }
-  | { type: "mix"; id: string; name: string };
+  | { type: "mix"; id: string; name: string }
+  /** `list`: "home" (the Home row) or a See all tab ("all", "punjabi") */
+  | { type: "trending"; list: string };
 
 export type RepeatMode = "off" | "one" | "all";

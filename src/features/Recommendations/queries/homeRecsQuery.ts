@@ -5,7 +5,10 @@ import {
   getBecauseYouListened,
   getNewFromArtists,
   getTrendingPlaylists,
+  getTrendingSongs,
   TRENDING_PLAYLISTS_ALL_LIMIT,
+  TRENDING_SONGS_ALL_LIMIT,
+  TRENDING_SONGS_ROW_LIMIT,
 } from "../services/homeRecs.service";
 
 /** Every personal Home row lives under this key (persisted, pull-to-refresh, taste saves). */
@@ -13,6 +16,7 @@ export const HOME_RECS_QUERY_KEY = ["homeRecs"] as const;
 export const BECAUSE_QUERY_KEY = [...HOME_RECS_QUERY_KEY, "because"] as const;
 export const NEW_FROM_ARTISTS_QUERY_KEY = [...HOME_RECS_QUERY_KEY, "newFromArtists"] as const;
 export const TRENDING_PLAYLISTS_QUERY_KEY = [...HOME_RECS_QUERY_KEY, "trendingPlaylists"] as const;
+export const TRENDING_SONGS_QUERY_KEY = [...HOME_RECS_QUERY_KEY, "trendingSongs"] as const;
 
 /** → a new real listen marks it stale sooner; the server keeps one row per seed */
 const BECAUSE_STALE_MS = 30 * 60 * 1000;
@@ -20,6 +24,7 @@ const BECAUSE_STALE_MS = 30 * 60 * 1000;
 const NEW_FROM_ARTISTS_STALE_MS = 6 * 60 * 60 * 1000;
 /** → upstream trending lists refresh every few hours */
 const TRENDING_PLAYLISTS_STALE_MS = 3 * 60 * 60 * 1000;
+const TRENDING_SONGS_STALE_MS = 3 * 60 * 60 * 1000;
 
 /** → old rows stay while the languages change, but never carry over to another account */
 const keepForListener =
@@ -81,6 +86,43 @@ export function useTrendingPlaylistsByLanguage(language: string | null) {
     queryFn: () => getTrendingPlaylists(TRENDING_PLAYLISTS_ALL_LIMIT, language ?? undefined),
     enabled: Boolean(language),
     staleTime: TRENDING_PLAYLISTS_STALE_MS,
+    retry: 1,
+  });
+}
+
+// → Home languages in the key, like the playlists row
+export function useTrendingSongs() {
+  const listener = useTasteListener();
+  const languages = useHomeLanguages();
+  return useQuery({
+    queryKey: [...TRENDING_SONGS_QUERY_KEY, listener, languagesKey(languages)],
+    queryFn: () => getTrendingSongs(TRENDING_SONGS_ROW_LIMIT),
+    staleTime: TRENDING_SONGS_STALE_MS,
+    placeholderData: keepForListener(listener),
+    retry: 1,
+  });
+}
+
+/** → See all, the "All" tab: the same blend, 50 songs (the row is its start) */
+export function useAllTrendingSongs() {
+  const listener = useTasteListener();
+  const languages = useHomeLanguages();
+  return useQuery({
+    queryKey: [...TRENDING_SONGS_QUERY_KEY, "all", listener, languagesKey(languages)],
+    queryFn: () => getTrendingSongs(TRENDING_SONGS_ALL_LIMIT),
+    staleTime: TRENDING_SONGS_STALE_MS,
+    placeholderData: keepForListener(listener),
+    retry: 1,
+  });
+}
+
+/** → See all, a language tab: that chart is the same for everyone */
+export function useTrendingSongsByLanguage(language: string | null) {
+  return useQuery({
+    queryKey: [...TRENDING_SONGS_QUERY_KEY, "language", language],
+    queryFn: () => getTrendingSongs(TRENDING_SONGS_ALL_LIMIT, language ?? undefined),
+    enabled: Boolean(language),
+    staleTime: TRENDING_SONGS_STALE_MS,
     retry: 1,
   });
 }

@@ -46,6 +46,8 @@ interface SongListItemProps {
   onRemoveFromHistory?: () => void;
   onRemoveFromPlaylist?: () => void;
   playlistName?: string;
+  /** Chart position, shown before the cover; the first three in yellow */
+  rank?: number;
 }
 
 function SongListItem({
@@ -53,6 +55,7 @@ function SongListItem({
   onRemoveFromHistory,
   onRemoveFromPlaylist,
   playlistName,
+  rank,
 }: SongListItemProps) {
   const [menuOpen, setMenuOpen] = useState(false);
   const [menuAnchor, setMenuAnchor] = useState<MenuAnchor | null>(null);
@@ -158,6 +161,17 @@ function SongListItem({
           opacity: pressed ? 0.9 : 1,
         })}
       >
+        {rank ? (
+          <MyText
+            fontSize={moderateScale(16)}
+            weight="800"
+            color={rank <= 3 ? themeColors.dark.accent : themeColors.dark.textMuted}
+            textAlign="center"
+            style={{ width: moderateScale(24) }}
+          >
+            {rank}
+          </MyText>
+        ) : null}
         <View
           style={{
             width: IMAGE_SIZE,

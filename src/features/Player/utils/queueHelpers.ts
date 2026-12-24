@@ -42,6 +42,7 @@ export function sourcesMatch(
     return a.seedSongId === b.seedSongId;
   }
   if (a.type === "mix" && b.type === "mix") return a.id === b.id;
+  if (a.type === "trending" && b.type === "trending") return a.list === b.list;
   return false;
 }
 
@@ -79,6 +80,8 @@ export function getQueueSourceLabel(source: QueueSource | null): string {
       return source.name || "Radio";
     case "mix":
       return source.name || "Daily Mix";
+    case "trending":
+      return "Trending songs";
     default:
       return "Your library";
   }
@@ -99,7 +102,8 @@ export function isCuratedMultiSongSource(source: QueueSource | null): boolean {
     source.type === "favorites" ||
     source.type === "history" ||
     source.type === "newReleases" ||
-    source.type === "mix"
+    source.type === "mix" ||
+    source.type === "trending"
   );
 }
 

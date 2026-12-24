@@ -72,3 +72,13 @@ export type TrendingPlaylists = {
 };
 
 export type TrendingPlaylistsResponse = ApiResponse<TrendingPlaylists>;
+
+/** Trending songs in rank order: the first result is number 1. */
+export type TrendingSongs = {
+  /** The listener's languages behind the blend (or the one asked for) */
+  languages: string[];
+  supportedLanguages?: string[];
+  results: ArtistSong[];
+};
+
+export type TrendingSongsResponse = ApiResponse<TrendingSongs>;

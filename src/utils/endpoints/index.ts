@@ -74,6 +74,7 @@ export const endpoints = {
     becauseYouListened: "/recommendations/because-you-listened",
     newFromArtists: "/recommendations/new-from-artists",
     trendingPlaylists: "/recommendations/trending-playlists",
+    trendingSongs: "/recommendations/trending-songs",
   },
   mixes: {
     list: "/mixes",

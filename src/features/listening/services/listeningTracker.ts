@@ -194,10 +194,9 @@ function flush(play: PlaySession, now = Date.now(), endReason?: PlayEndReason) {
         // re-read it now, so Home follows listening without an app restart
         void queryClient.invalidateQueries({ queryKey: ["taste", "me"] });
         // → trending follows learned languages on the server: refetched when Home is next in focus
-        void queryClient.invalidateQueries({
-          queryKey: ["homeRecs", "trendingPlaylists"],
-          refetchType: "none",
-        });
+        for (const row of ["trendingPlaylists", "trendingSongs"]) {
+          void queryClient.invalidateQueries({ queryKey: ["homeRecs", row], refetchType: "none" });
+        }
       }
       if (!refreshesMixes) return;
       // → a song played from a mix never refreshes the mixes: the queue must stay that mix
