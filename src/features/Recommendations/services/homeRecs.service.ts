@@ -10,6 +10,8 @@ import type {
 } from "../types/homeRecs.types";
 
 export const HOME_ROW_LIMIT = 12;
+/** → See all: every trending playlist of the listener's languages (~50 each) */
+export const TRENDING_PLAYLISTS_ALL_LIMIT = 200;
 
 /** → songs around the listener's latest real listen (never Daily Mix songs) */
 export async function getBecauseYouListened(): Promise<BecauseYouListened> {
@@ -30,10 +32,10 @@ export async function getNewFromArtists(): Promise<NewFromArtists> {
 }
 
 /** → trending playlists blended from the listener's languages (always a mix) */
-export async function getTrendingPlaylists(): Promise<TrendingPlaylists> {
+export async function getTrendingPlaylists(limit = HOME_ROW_LIMIT): Promise<TrendingPlaylists> {
   const { data } = await apiClient.get<TrendingPlaylistsResponse>(
     endpoints.recommendations.trendingPlaylists,
-    { params: { limit: HOME_ROW_LIMIT } }
+    { params: { limit } }
   );
   return data?.data ?? { languages: [], results: [] };
 }

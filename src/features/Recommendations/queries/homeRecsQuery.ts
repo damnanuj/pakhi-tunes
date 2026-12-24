@@ -4,6 +4,7 @@ import {
   getBecauseYouListened,
   getNewFromArtists,
   getTrendingPlaylists,
+  TRENDING_PLAYLISTS_ALL_LIMIT,
 } from "../services/homeRecs.service";
 
 /** Every personal Home row lives under this key (persisted, pull-to-refresh, taste saves). */
@@ -45,7 +46,19 @@ export function useTrendingPlaylists() {
   const listener = useTasteListener();
   return useQuery({
     queryKey: [...TRENDING_PLAYLISTS_QUERY_KEY, listener],
-    queryFn: getTrendingPlaylists,
+    queryFn: () => getTrendingPlaylists(),
+    staleTime: TRENDING_PLAYLISTS_STALE_MS,
+    placeholderData: keepPreviousData,
+    retry: 1,
+  });
+}
+
+/** → See all: the same blend, every playlist (the row is its first 12) */
+export function useAllTrendingPlaylists() {
+  const listener = useTasteListener();
+  return useQuery({
+    queryKey: [...TRENDING_PLAYLISTS_QUERY_KEY, "all", listener],
+    queryFn: () => getTrendingPlaylists(TRENDING_PLAYLISTS_ALL_LIMIT),
     staleTime: TRENDING_PLAYLISTS_STALE_MS,
     placeholderData: keepPreviousData,
     retry: 1,

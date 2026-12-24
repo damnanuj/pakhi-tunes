@@ -37,6 +37,10 @@ export default function HomeLayout() {
         options={{ animation: "slide_from_right" }}
       />
       <Stack.Screen
+        name="trending-playlists"
+        options={{ animation: "slide_from_right" }}
+      />
+      <Stack.Screen
         name="playlist/[id]"
         options={{ animation: "slide_from_right" }}
       />
