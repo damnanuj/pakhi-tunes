@@ -3,14 +3,19 @@ import { Image, StyleSheet, View } from "react-native";
 import { LinearGradient } from "expo-linear-gradient";
 import Svg, { Circle, Defs, Pattern, RadialGradient, Rect, Stop } from "react-native-svg";
 import MyText from "src/components/MyText";
-import { moderateScale, scale } from "src/utils/functions/dimensions";
+import { moderateScale, scale, SCREEN_WIDTH } from "src/utils/functions/dimensions";
 import { getSongCoverUrl } from "src/utils/functions/songImage";
 import type { ArtistSong } from "src/types/artistSongs.types";
 
 // → shared with MadeForYouSkeleton, so loading looks exactly like the cards
-export const MIX_CARD_WIDTH = scale(150);
-export const MIX_CARD_GAP = scale(14);
-export const MIX_CARD_RADIUS = moderateScale(16);
+export const MIX_ROW_SIDE = scale(20);
+export const MIX_CARD_GAP = scale(10);
+/** → the 3 mixes fill the screen's width, so the row never scrolls */
+export const MIX_CARD_COUNT = 3;
+export const MIX_CARD_WIDTH = Math.floor(
+  (SCREEN_WIDTH - MIX_ROW_SIDE * 2 - MIX_CARD_GAP * (MIX_CARD_COUNT - 1)) / MIX_CARD_COUNT
+);
+export const MIX_CARD_RADIUS = moderateScale(14);
 
 // → fixed colour per mix, so Daily Mix 1 always looks the same: deep violet · teal · coral-red
 const MIX_COLOURS = [
@@ -20,8 +25,8 @@ const MIX_COLOURS = [
 ] as const;
 
 // → wide, faint diagonal bands: texture, not stripes
-const BAND_REPEAT = 28;
-const BAND_WIDTH = 14;
+const BAND_REPEAT = 20;
+const BAND_WIDTH = 10;
 
 /** Parts of the card's width. The front cover stands before two smaller, tilted ones. */
 const FRONT = 0.5;
@@ -113,7 +118,7 @@ export default function MixCardArt({ mixKey, songs, size }: Props) {
           resizeMode="cover"
           style={[
             place(BACK, BACK_TILT[i].x),
-            { borderRadius: moderateScale(7), opacity: 0.75, transform: [{ rotate: BACK_TILT[i].rotate }] },
+            { borderRadius: moderateScale(6), opacity: 0.75, transform: [{ rotate: BACK_TILT[i].rotate }] },
           ]}
         />
       ))}
@@ -126,7 +131,7 @@ export default function MixCardArt({ mixKey, songs, size }: Props) {
   );
 }
 
-const FRONT_RADIUS = moderateScale(10);
+const FRONT_RADIUS = moderateScale(8);
 
 const styles = StyleSheet.create({
   // → the shadow separates it from the covers behind

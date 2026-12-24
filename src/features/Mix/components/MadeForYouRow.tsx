@@ -1,11 +1,11 @@
 import { useCallback, useMemo } from "react";
-import { Pressable, ScrollView, View } from "react-native";
+import { Pressable, View } from "react-native";
 import { useRouter } from "expo-router";
 import { Pause, Play } from "@tamagui/lucide-icons";
 import { YStack } from "tamagui";
 import MyText from "src/components/MyText";
 import themeColors from "src/utils/theme/colors";
-import { moderateScale, scale, verticalScale } from "src/utils/functions/dimensions";
+import { moderateScale, verticalScale } from "src/utils/functions/dimensions";
 import { decodeHtmlEntities } from "src/utils/functions/decodeHtmlEntities";
 import { usePlayback } from "src/features/Player/context/PlayerContext";
 import { usePlayerStore } from "src/features/Player/store/playerStore";
@@ -16,9 +16,10 @@ import type { Mix } from "../types/mix.types";
 import { useShowRowSkeleton } from "src/features/Home/store/homeRowsStore";
 import { useRefetchStaleOnFocus } from "src/features/Recommendations/hooks/useRefetchStaleOnFocus";
 import MadeForYouSkeleton from "../skeletons/MadeForYouSkeleton";
-import MixCardArt, { MIX_CARD_GAP, MIX_CARD_WIDTH } from "./MixCardArt";
+import MixCardArt, { MIX_CARD_COUNT, MIX_CARD_GAP, MIX_CARD_WIDTH, MIX_ROW_SIDE } from "./MixCardArt";
 
-const PLAY_SIZE = moderateScale(38);
+const PLAY_SIZE = moderateScale(30);
+const PLAY_INSET = moderateScale(6);
 
 function MixCard({ mix }: { mix: Mix }) {
   const router = useRouter();
@@ -52,8 +53,8 @@ function MixCard({ mix }: { mix: Mix }) {
           accessibilityLabel={showPause ? `Pause ${mix.title}` : `Play ${mix.title}`}
           style={({ pressed }) => ({
             position: "absolute",
-            right: scale(8),
-            top: scale(8),
+            right: PLAY_INSET,
+            top: PLAY_INSET,
             width: PLAY_SIZE,
             height: PLAY_SIZE,
             borderRadius: PLAY_SIZE / 2,
@@ -64,7 +65,7 @@ function MixCard({ mix }: { mix: Mix }) {
           })}
         >
           <Icon
-            size={moderateScale(16)}
+            size={moderateScale(13)}
             color={onAccent}
             fill={onAccent}
             style={showPause ? undefined : { marginLeft: moderateScale(2) }}
@@ -73,7 +74,7 @@ function MixCard({ mix }: { mix: Mix }) {
       </View>
 
       <MyText
-        fontSize={moderateScale(14)}
+        fontSize={moderateScale(13)}
         weight="700"
         color={onSurface}
         numberOfLines={1}
@@ -82,7 +83,7 @@ function MixCard({ mix }: { mix: Mix }) {
         {mix.title}
       </MyText>
       <MyText
-        fontSize={moderateScale(12)}
+        fontSize={moderateScale(11)}
         weight="500"
         color={textMuted}
         numberOfLines={1}
@@ -119,19 +120,15 @@ export default function MadeForYouRow({ bottomGap = 0 }: { bottomGap?: number })
         fontWeight="600"
         color={themeColors.dark.onSurface}
         mb={verticalScale(16)}
-        px={scale(20)}
+        px={MIX_ROW_SIDE}
       >
         Made for you
       </MyText>
-      <ScrollView
-        horizontal
-        showsHorizontalScrollIndicator={false}
-        contentContainerStyle={{ paddingHorizontal: scale(20), gap: MIX_CARD_GAP }}
-      >
-        {mixes.map((mix) => (
+      <View style={{ flexDirection: "row", paddingHorizontal: MIX_ROW_SIDE, gap: MIX_CARD_GAP }}>
+        {mixes.slice(0, MIX_CARD_COUNT).map((mix) => (
           <MixCard key={mix.key} mix={mix} />
         ))}
-      </ScrollView>
+      </View>
     </YStack>
   );
 }
