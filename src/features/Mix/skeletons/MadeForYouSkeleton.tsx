@@ -32,12 +32,6 @@ export default function MadeForYouSkeleton({ bottomGap = 0 }: { bottomGap?: numb
               borderRadius={LINE_RADIUS}
               style={{ marginTop: verticalScale(10) }}
             />
-            <SkeletonPlaceholder
-              width={MIX_CARD_WIDTH * 0.85}
-              height={moderateScale(11)}
-              borderRadius={LINE_RADIUS}
-              style={{ marginTop: verticalScale(5) }}
-            />
           </View>
         ))}
       </View>

@@ -6,7 +6,6 @@ import { YStack } from "tamagui";
 import MyText from "src/components/MyText";
 import themeColors from "src/utils/theme/colors";
 import { moderateScale, verticalScale } from "src/utils/functions/dimensions";
-import { decodeHtmlEntities } from "src/utils/functions/decodeHtmlEntities";
 import { usePlayback } from "src/features/Player/context/PlayerContext";
 import { usePlayerStore } from "src/features/Player/store/playerStore";
 import { sourcesMatch } from "src/features/Player/utils/queueHelpers";
@@ -29,7 +28,7 @@ function MixCard({ mix }: { mix: Mix }) {
   // → only the playing mix redraws on play / pause
   const showPause = usePlayerStore((s) => s.isPlaying && sourcesMatch(s.queueSource, source));
   const Icon = showPause ? Pause : Play;
-  const { accent, onAccent, onSurface, textMuted } = themeColors.dark;
+  const { accent, onAccent, onSurface } = themeColors.dark;
 
   const onPlay = useCallback(() => {
     if (isThisQueue) {
@@ -81,15 +80,6 @@ function MixCard({ mix }: { mix: Mix }) {
         mt={verticalScale(8)}
       >
         {mix.title}
-      </MyText>
-      <MyText
-        fontSize={moderateScale(11)}
-        weight="500"
-        color={textMuted}
-        numberOfLines={1}
-        ellipsizeMode="tail"
-      >
-        {decodeHtmlEntities(mix.subtitle)}
       </MyText>
     </Pressable>
   );
