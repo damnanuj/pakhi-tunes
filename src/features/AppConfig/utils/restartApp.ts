@@ -1,6 +1,10 @@
 import * as Updates from "expo-updates";
 import themeColors from "src/utils/theme/colors";
 import { useAppRestartStore } from "../store/appRestartStore";
+import {
+  darkenWindowForRestart,
+  restoreWindowBackground,
+} from "./restartBackground";
 
 const STOP_PLAYBACK_TIMEOUT_MS = 3000;
 /** Longer than any exit animation (300ms), so every screen is really gone. */
@@ -14,9 +18,10 @@ const wait = (ms: number) => new Promise<void>((resolve) => setTimeout(resolve, 
 /**
  * Restarts into the downloaded update.
  *
- * All screens are closed before the reload. While Android shuts the old app
- * down it can ignore "remove this view" commands, and whatever is still on
- * screen then stays on top of the new app, frozen (the "Restarting…" card did).
+ * All screens are closed before the reload. Android (old architecture) doesn't
+ * clear them itself: it asks the old app to, but stops listening right away. A
+ * full Home loses that race, so the whole old app stayed on top of the new one,
+ * where it could be scrolled but not tapped.
  */
 export async function restartApp(stopPlayback?: () => Promise<void>) {
   const { getState, setState } = useAppRestartStore;
@@ -33,6 +38,7 @@ export async function restartApp(stopPlayback?: () => Promise<void>) {
   // → not available in development: fail without closing the app
   if (Updates.isEnabled && !__DEV__) {
     setState({ phase: "closing" });
+    void darkenWindowForRestart();
     await wait(CLOSE_MS);
     setState({ phase: "closed" });
     await wait(CLEAR_MS);
@@ -48,6 +54,7 @@ export async function restartApp(stopPlayback?: () => Promise<void>) {
     } catch {
       // → handled below, like a reload that never came
     }
+    void restoreWindowBackground();
   }
   setState({ phase: "idle", hasFailed: true });
 }
