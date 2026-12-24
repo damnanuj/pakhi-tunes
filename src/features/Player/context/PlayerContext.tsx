@@ -193,6 +193,8 @@ function PlayerEventBridge() {
       }
 
       if (event.type === Event.PlaybackQueueEnded) {
+        // → in a room the host decides what comes next
+        if (isListenerMode()) return;
         const activeId = usePlayerStore.getState().activeTrack?.id ?? null;
         if (!activeId) return;
 

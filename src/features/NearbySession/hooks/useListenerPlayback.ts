@@ -3,6 +3,7 @@ import { Event, useTrackPlayerEvents } from "react-native-track-player";
 import type { RepeatMode } from "src/features/Player/types";
 import { sessionSocketService } from "../services/sessionSocket.service";
 import { isListenerMode, useNearbySessionStore } from "../store/nearbySessionStore";
+import { resyncRoom } from "../sync/roomSync";
 import type { NearbySession, RoomPlayback } from "../types/session.types";
 import {
   applyRemoteHeartbeat,
@@ -62,7 +63,12 @@ export function useListenerPlayback() {
       },
       "session:seek": (news: HostNews) =>
         void applyRemoteSeek(news.positionMs, news.sentAt, news.repeatMode),
-      "session:heartbeat": (news: HostNews) => void applyRemoteHeartbeat(news),
+      "session:heartbeat": (news: HostNews) => {
+        // → the host plays another song than this phone knows: a message was missed
+        const { activeSession } = useNearbySessionStore.getState();
+        if (news.trackId && news.trackId !== activeSession?.trackId) void resyncRoom();
+        else void applyRemoteHeartbeat(news);
+      },
     });
   }, [isListener]);
 }

@@ -1,6 +1,8 @@
 import TrackPlayer from "react-native-track-player";
+import { fetchSongDetail } from "src/features/Downloads/queries/songDetailQuery";
 import { usePlayerStore } from "src/features/Player/store/playerStore";
 import type { ActiveTrack } from "src/features/Player/types";
+import { getPreferredStreamUrl } from "src/features/Player/utils/streamUrl";
 import { sessionSocketService } from "../services/sessionSocket.service";
 import { isHostMode } from "../store/nearbySessionStore";
 import type { RoomPlayback, RoomTrack } from "../types/session.types";
@@ -19,20 +21,30 @@ const NO_TRACK: RoomTrack = {
   trackDuration: 0,
 };
 
+/** The song the host picked last, and whether it is still waiting to play. */
+let picked: ActiveTrack | null = null;
+let isStarting = false;
 /** The song the room knows about. */
 let shared: RoomTrack = NO_TRACK;
-/** True from picking a song until it really plays. */
-let isStarting = false;
 let heardAt = 0;
 let beatAt = 0;
 
-function toRoomTrack(track: ActiveTrack): RoomTrack {
+/** A downloaded song plays from a file on this phone; listeners need its stream. */
+async function streamUrl(track: ActiveTrack): Promise<string> {
+  if (/^https?:/i.test(track.uri)) return track.uri;
+  const { activeArtistSong } = usePlayerStore.getState();
+  const known = activeArtistSong?.id === track.id ? activeArtistSong : null;
+  const song = known?.downloadUrl?.length ? known : await fetchSongDetail(track.id).catch(() => null);
+  return getPreferredStreamUrl(song?.downloadUrl) ?? "";
+}
+
+async function toRoomTrack(track: ActiveTrack): Promise<RoomTrack> {
   return {
     trackId: track.id,
     trackTitle: track.title,
     trackArtist: track.artist,
     trackArtwork: track.artworkUrl,
-    trackUri: track.uri,
+    trackUri: await streamUrl(track),
     trackDuration: Math.max(0, track.durationSec) * 1000,
   };
 }
@@ -49,9 +61,10 @@ async function readPlayer() {
 
 /** Song, position and play/pause together: for opening a room or coming back to it. */
 export async function currentPlayback(): Promise<RoomPlayback | null> {
-  const track = usePlayerStore.getState().activeTrack;
-  if (!isStarting) shared = track ? toRoomTrack(track) : NO_TRACK;
-  return shared.trackId ? { ...shared, ...(await readPlayer()) } : null;
+  const track = isStarting ? picked : usePlayerStore.getState().activeTrack;
+  if (!track) return null;
+  if (shared.trackId !== track.id) shared = await toRoomTrack(track);
+  return { ...shared, ...(await readPlayer()) };
 }
 
 /**
@@ -59,12 +72,17 @@ export async function currentPlayback(): Promise<RoomPlayback | null> {
  * song starts loading, so listeners load it at the same time as the host.
  */
 export async function shareTrack(track: ActiveTrack | null) {
+  picked = track;
   isStarting = track !== null;
-  const next = track ? toRoomTrack(track) : NO_TRACK;
-  shared = next;
+  // → from here on nothing about the previous song is sent
+  shared = NO_TRACK;
   if (!isHostMode()) return;
+
+  const next = track ? await toRoomTrack(track) : NO_TRACK;
   const player = await readPlayer();
-  if (shared === next) sessionSocketService.emit("host:trackChange", { ...next, ...player });
+  if (picked !== track) return;
+  shared = next;
+  sessionSocketService.emit("host:trackChange", { ...next, ...player });
 }
 
 /** Sends the position with a play, pause or seek, unless the song changed meanwhile. */
@@ -82,7 +100,7 @@ async function sharePosition(event: string, soughtMs?: number) {
 export function sharePlay() {
   heardAt = Date.now();
   // → a late event of the previous song must not start the next one
-  if (usePlayerStore.getState().activeTrack?.id === shared.trackId) isStarting = false;
+  if (usePlayerStore.getState().activeTrack?.id === picked?.id) isStarting = false;
   return isStarting ? undefined : sharePosition("host:play");
 }
 

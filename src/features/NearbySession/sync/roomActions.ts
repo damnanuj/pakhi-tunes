@@ -1,5 +1,6 @@
 import { appToast } from "src/components/toast/appToastHelpers";
 import { getAuthToken } from "src/features/auth/store/authStore";
+import { usePlayerStore } from "src/features/Player/store/playerStore";
 import { decodeHtmlEntities } from "src/utils/functions/decodeHtmlEntities";
 import type { ArtistSong } from "src/types/artistSongs.types";
 import {
@@ -102,6 +103,8 @@ export function joinSession(session: Pick<NearbySession, "id">) {
     if (!answer.ok || !answer.session) {
       return fail(answer.error ?? "Could not join session");
     }
+    // → from here on the room decides what plays, not this phone's own queue
+    usePlayerStore.getState().clearQueue();
     showRoom("listener", answer.session);
     return true;
   });
