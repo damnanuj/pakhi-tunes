@@ -1,3 +1,4 @@
+import { memo } from "react";
 import { View } from "react-native";
 import MyText from "src/components/MyText";
 import { canPlayLottie } from "src/utils/functions/canPlayLottie";
@@ -8,7 +9,7 @@ const SNOWMAN_LOTTIE = require("../../assets/lottie/snowman.json");
 const SNOWMAN_SIZE = moderateScale(44);
 
 /** Decorative dancing snowman; a still one on builds without Lottie. */
-export default function HeaderSnowman() {
+function HeaderSnowman() {
   const LottieView = canPlayLottie()
     ? require("lottie-react-native").default
     : null;
@@ -39,3 +40,6 @@ export default function HeaderSnowman() {
     </View>
   );
 }
+
+// → the full player's header re-renders every second while a song plays
+export default memo(HeaderSnowman);

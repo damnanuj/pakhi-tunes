@@ -9,7 +9,6 @@ import {
 import themeColors from "src/utils/theme/colors";
 import MyText from "src/components/MyText";
 import CircularButton from "src/components/CircularButton";
-import HeaderSnowman from "src/components/HeaderSnowman";
 import ScreenHeader from "src/components/ScreenHeader";
 import { trackRecapEvent, useRecapAvailability } from "src/features/Recap";
 
@@ -18,8 +17,8 @@ const BRAND_ICON_SIZE = moderateScale(40);
 
 /**
  * Reusable header for tab screens (Home, Search, Library).
- * Shows "Pakhi Tunes" on the left; the recap shortcut (while it is open) and
- * the dancing snowman on the right.
+ * Shows "Pakhi Tunes" on the left and the recap shortcut (while it is open) on
+ * the right, next to the snowman every header has.
  */
 export default function AppHeader() {
   const router = useRouter();
@@ -48,23 +47,20 @@ export default function AppHeader() {
         </XStack>
       }
       rightContent={
-        <XStack gap={scale(10)} items="center">
-          {recapAvailable ? (
-            <CircularButton
-              onPress={() => {
-                trackRecapEvent(recapYear, "header_opened");
-                router.push("/recap");
-              }}
-              accessibilityLabel="Your recap"
-            >
-              <Sparkles
-                size={moderateScale(20)}
-                color={themeColors.dark.accent}
-              />
-            </CircularButton>
-          ) : null}
-          <HeaderSnowman />
-        </XStack>
+        recapAvailable ? (
+          <CircularButton
+            onPress={() => {
+              trackRecapEvent(recapYear, "header_opened");
+              router.push("/recap");
+            }}
+            accessibilityLabel="Your recap"
+          >
+            <Sparkles
+              size={moderateScale(20)}
+              color={themeColors.dark.accent}
+            />
+          </CircularButton>
+        ) : null
       }
     />
   );
