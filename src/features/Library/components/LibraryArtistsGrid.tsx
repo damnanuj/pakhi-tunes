@@ -6,13 +6,19 @@ import {
   StyleSheet,
   View,
 } from "react-native";
-import { keepPreviousData, useQuery } from "@tanstack/react-query";
+import { useQuery } from "@tanstack/react-query";
 import { useRouter } from "expo-router";
 import ConnectionErrorState from "src/components/ConnectionErrorState";
 import { useNetwork } from "src/contexts/NetworkContext";
-import { useConnectionErrorProps, useRefreshable, useScrollBottomInset } from "src/hooks";
-import { useDebouncedValue } from "src/hooks/useDebouncedValue";
-import { getSearchCategory, getTopArtists } from "src/services";
+import {
+  mergeArtists,
+  normalizeArtistName,
+  useArtistSearch,
+  useConnectionErrorProps,
+  useRefreshable,
+  useScrollBottomInset,
+} from "src/hooks";
+import { getTopArtists } from "src/services";
 import MyText from "src/components/MyText";
 import { languagesKey } from "src/features/Home/queries/newReleasesQuery";
 import { useHomeLanguages } from "src/features/Taste/store/tasteStore";
@@ -27,13 +33,9 @@ import {
 } from "../libraryGridLayout";
 import type { LibraryItem } from "../types/libraryItem";
 import type { TopArtist } from "src/types/topArtists.types";
-import type { SearchArtistItem, SearchCategoryResponse } from "src/types/songSearch.types";
+import type { SearchArtistItem } from "src/types/songSearch.types";
 
 export const TOP_ARTISTS_LIMIT = 50;
-// → catalog search kicks in from 2 letters; one page is plenty for a grid
-const MIN_SEARCH_LENGTH = 2;
-const SEARCH_LIMIT = 30;
-const SEARCH_STALE_MS = 5 * 60 * 1000;
 
 export { LIBRARY_GRID_COLUMN_WRAPPER_STYLE } from "../libraryGridLayout";
 
@@ -55,21 +57,7 @@ function mapSearchArtistToLibraryItem(artist: SearchArtistItem): LibraryItem {
   };
 }
 
-const normalize = (text: string) => text.toLowerCase().trim();
-
-/** → artists already on the page first (instant), then catalog matches, no repeats */
-function mergeArtists(local: LibraryItem[], remote: LibraryItem[]): LibraryItem[] {
-  const seen = new Set<string>();
-  const out: LibraryItem[] = [];
-  for (const item of [...local, ...remote]) {
-    const name = normalize(item.title);
-    if (!item.id || seen.has(item.id) || seen.has(name)) continue;
-    seen.add(item.id);
-    seen.add(name);
-    out.push(item);
-  }
-  return out;
-}
+const titleOf = (item: LibraryItem) => item.title;
 
 /**
  * Top Artists grid: the listener's languages (Music DNA, else learned, else the
@@ -99,22 +87,12 @@ export default function LibraryArtistsGrid({ search = "" }: { search?: string })
       getTopArtists({ limit: TOP_ARTISTS_LIMIT, ...(languages?.length ? { languages } : {}) }),
   });
 
-  const query = normalize(search);
-  const debouncedQuery = normalize(useDebouncedValue(search));
-  const isSearching = query.length > 0;
-  const searchQuery = useQuery({
-    queryKey: ["searchCategory", "artists", debouncedQuery, SEARCH_LIMIT],
-    queryFn: () =>
-      getSearchCategory<SearchArtistItem>({
-        q: debouncedQuery,
-        type: "artists",
-        limit: SEARCH_LIMIT,
-        offset: 0,
-      }),
-    enabled: debouncedQuery.length >= MIN_SEARCH_LENGTH,
-    staleTime: SEARCH_STALE_MS,
-    placeholderData: keepPreviousData,
-  });
+  const {
+    query,
+    isSearching,
+    artists: foundArtists,
+    isPending: isSearchPending,
+  } = useArtistSearch(search);
   const connectionErrorProps = useConnectionErrorProps({
     isOffline,
     refetch,
@@ -127,22 +105,11 @@ export default function LibraryArtistsGrid({ search = "" }: { search?: string })
     [artists]
   );
 
-  const remoteResults = (searchQuery.data as SearchCategoryResponse<SearchArtistItem> | undefined)?.data
-    ?.results;
   const visibleItems = useMemo(() => {
     if (!isSearching) return artistItems;
-    const local = artistItems.filter((item) => normalize(item.title).includes(query));
-    // → older results of a previous query stay out until this query's results land
-    const remote =
-      debouncedQuery.length >= MIN_SEARCH_LENGTH && query.startsWith(debouncedQuery)
-        ? (remoteResults ?? []).map(mapSearchArtistToLibraryItem).filter((item) => item.imageUrl)
-        : [];
-    return mergeArtists(local, remote);
-  }, [artistItems, debouncedQuery, isSearching, query, remoteResults]);
-  const isSearchPending =
-    isSearching &&
-    query.length >= MIN_SEARCH_LENGTH &&
-    (query !== debouncedQuery || searchQuery.isFetching);
+    const local = artistItems.filter((item) => normalizeArtistName(item.title).includes(query));
+    return mergeArtists(local, foundArtists.map(mapSearchArtistToLibraryItem), titleOf);
+  }, [artistItems, foundArtists, isSearching, query]);
 
   const handleArtistPress = useCallback(
     (item: LibraryItem) => {

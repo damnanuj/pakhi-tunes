@@ -5,6 +5,7 @@ export {
   type UseScrollBottomInsetOptions,
 } from "./useScrollBottomInset";
 export { useDebouncedValue } from "./useDebouncedValue";
+export { mergeArtists, normalizeArtistName, useArtistSearch } from "./useArtistSearch";
 export { useGuardedFetchNextPage, resetPaginationGuard } from "./useGuardedFetchNextPage";
 export {
   useScrollEndReached,

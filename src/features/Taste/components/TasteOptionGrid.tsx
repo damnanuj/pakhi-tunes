@@ -109,6 +109,9 @@ export default function TasteOptionGrid({
       ListHeaderComponent={header}
       ListEmptyComponent={empty}
       extraData={selectedIds}
+      // → first tap picks a card even while the search keyboard is open
+      keyboardShouldPersistTaps="handled"
+      keyboardDismissMode="on-drag"
       showsVerticalScrollIndicator={false}
       initialNumToRender={12}
     />
