@@ -20,7 +20,7 @@ export type ActiveTrack = {
 
 export type TasteArtistRef = { id: string; name: string };
 
-export type NewReleasesQueueScope = "explore" | "home" | "all";
+export type NewReleasesQueueScope = "home" | "all";
 
 export type QueueSource =
   | { type: "album"; id: string; name: string }

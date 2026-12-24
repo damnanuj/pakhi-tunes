@@ -4,7 +4,7 @@ import themeColors from "src/utils/theme/colors";
 import AppHeader from "src/components/AppHeader";
 import SearchBar from "src/features/Home/components/SearchBar";
 import ExploreSearchResults from "../components/ExploreSearchResults";
-import ExploreNewReleasesList from "../components/ExploreNewReleasesList";
+import ExploreGenres from "../components/ExploreGenres";
 import ConnectionErrorState from "src/components/ConnectionErrorState";
 import { verticalScale } from "src/utils/functions/dimensions";
 import { useDebouncedValue } from "src/hooks";
@@ -50,7 +50,7 @@ export default function ExplorePage() {
             debouncedQuery={debouncedQuery}
           />
         ) : (
-          <ExploreNewReleasesList onSelectRecentSearch={setQuery} />
+          <ExploreGenres onSelectRecentSearch={setQuery} />
         )}
       </YStack>
     </YStack>

@@ -111,7 +111,7 @@ export function useTasteListener() {
   return useAuthStore((state) => (state.user?.id ? `user:${state.user.id}` : "guest"));
 }
 
-/** → languages for Home / Explore (first one leads), or null for the default Home */
+/** → languages for Home (first one leads), or null for the default Home */
 export function useHomeLanguages(): string[] | null {
   const listener = useTasteListener();
   return useTasteStore((state) => state.homeLanguagesFor[listener] ?? null);

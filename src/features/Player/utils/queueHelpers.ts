@@ -28,7 +28,7 @@ export function sourcesMatch(
   if (!a || !b) return false;
   if (a.type !== b.type) return false;
   if (a.type === "newReleases" && b.type === "newReleases") {
-    // → same list only when scope and language match (Home / Explore carry their language set)
+    // → same list only when scope and language match (Home carries its language set)
     return a.scope === b.scope && (a.language ?? "") === (b.language ?? "");
   }
   if (a.type === "album" && b.type === "album") return a.id === b.id;
