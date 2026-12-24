@@ -1,7 +1,12 @@
+import { AppRegistry } from "react-native";
 import TrackPlayer from "react-native-track-player";
 import { PlaybackService } from "./service";
+import AppRestartGate from "./src/features/AppConfig/components/AppRestartGate";
 
 TrackPlayer.registerPlaybackService(() => PlaybackService);
+
+// Lets an over-the-air restart close every screen first, see restartApp.ts.
+AppRegistry.setWrapperComponentProvider(() => AppRestartGate);
 
 // FCM background handler must be registered at the top level (outside React).
 // System still displays the notification; this keeps the JS runtime awake briefly.

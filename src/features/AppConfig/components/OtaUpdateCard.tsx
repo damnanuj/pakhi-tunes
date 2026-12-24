@@ -28,6 +28,8 @@ import {
 } from "src/utils/functions/dimensions";
 import themeColors from "src/utils/theme/colors";
 import { useAppConfig } from "../hooks/useAppConfig";
+import { useAppRestartStore } from "../store/appRestartStore";
+import { restartApp } from "../utils/restartApp";
 
 /** Faster downloads skip straight to "ready", so the card never flickers. */
 const SHOW_DOWNLOAD_AFTER_MS = 1000;
@@ -116,22 +118,11 @@ function DownloadingContent() {
 function ReadyContent({ onLater }: { onLater: () => void }) {
   const playback = useContext(PlayerContext);
   const hasTrack = usePlayerStore((s) => s.activeTrack !== null);
-  const [status, setStatus] = useState<"idle" | "restarting" | "failed">("idle");
-  const restarting = status === "restarting";
-
-  const handleRestart = async () => {
-    setStatus("restarting");
-    try {
-      // The native player can outlive the reload, so stop it first.
-      await playback?.stopPlaybackAndClear();
-      await Updates.reloadAsync();
-    } catch {
-      setStatus("failed");
-    }
-  };
+  const restarting = useAppRestartStore((s) => s.phase !== "idle");
+  const hasFailed = useAppRestartStore((s) => s.hasFailed);
 
   const message =
-    status === "failed"
+    hasFailed
       ? "Couldn't restart. Close and reopen the app to update."
       : hasTrack
       ? "Restarting will stop your music."
@@ -169,7 +160,7 @@ function ReadyContent({ onLater }: { onLater: () => void }) {
           size="$3"
           bg={themeColors.dark.accent}
           disabled={restarting}
-          onPress={() => void handleRestart()}
+          onPress={() => void restartApp(playback?.stopPlaybackAndClear)}
         >
           <MyText color={themeColors.dark.onAccent} numberOfLines={1}>
             {restarting ? "Restarting…" : "Restart"}
@@ -206,6 +197,9 @@ function useSlowDownload(isDownloading: boolean) {
  */
 export default function OtaUpdateCard() {
   const { isDownloading, isUpdatePending } = Updates.useUpdates();
+  // → a failed restart clears "pending", but the card still has to say so
+  const hasFailed = useAppRestartStore((s) => s.hasFailed);
+  const isReady = isUpdatePending || hasFailed;
   const showDownloading = useSlowDownload(isDownloading);
   const { data: appConfig } = useAppConfig();
   const inSession = useNearbySessionStore((s) => s.role !== null);
@@ -213,7 +207,7 @@ export default function OtaUpdateCard() {
   const [dismissed, setDismissed] = useState(dismissedThisSession);
 
   const apkDue = Boolean(appConfig?.forceUpdate || appConfig?.updateAvailable);
-  if (!(isUpdatePending || showDownloading)) return null;
+  if (!(isReady || showDownloading)) return null;
   if (dismissed || apkDue || inSession) return null;
 
   return (
@@ -221,7 +215,7 @@ export default function OtaUpdateCard() {
       entering={SlideInDown.duration(350)}
       exiting={SlideOutDown.duration(250)}
       layout={LinearTransition.duration(250)}
-      pointerEvents={isUpdatePending ? "auto" : "none"}
+      pointerEvents={isReady ? "auto" : "none"}
       style={{
         position: "absolute",
         left: scale(16),
@@ -237,7 +231,7 @@ export default function OtaUpdateCard() {
         overflow: "hidden",
       }}
     >
-      {isUpdatePending ? (
+      {isReady ? (
         <Animated.View key="ready" entering={FadeIn.duration(250)}>
           <ReadyContent
             onLater={() => {
