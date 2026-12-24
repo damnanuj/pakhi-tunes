@@ -34,7 +34,7 @@ export const TRENDING_LAYOUT = {
 const PODIUM_ROW_GAP = moderateScale(8);
 const PODIUM_SMALL = moderateScale(72);
 
-/** Trending songs: number one is large, 2–10 follow in two rows of small covers. */
+/** Trending songs: the first and last are large, the others stand between them in two rows of small covers. */
 export const PODIUM_LAYOUT = {
   rowGap: PODIUM_ROW_GAP,
   columnGap: scale(10),
@@ -45,7 +45,7 @@ export const PODIUM_LAYOUT = {
  * Cover and number of one song. The number stands left of the cover, partly behind it.
  * digit = width of one digit · digitStep = where the next one starts ("10") · overlap = part behind the cover
  */
-const FIRST_RANK = {
+const LARGE_RANK = {
   // → as tall as the two small rows beside it
   cover: PODIUM_SMALL * 2 + PODIUM_ROW_GAP,
   radius: moderateScale(16),
@@ -55,7 +55,7 @@ const FIRST_RANK = {
   stroke: moderateScale(2.5),
 } as const;
 
-const OTHER_RANKS = {
+const SMALL_RANK = {
   cover: PODIUM_SMALL,
   radius: moderateScale(10),
   digit: moderateScale(36),
@@ -64,4 +64,4 @@ const OTHER_RANKS = {
   stroke: moderateScale(1.8),
 } as const;
 
-export const rankLayout = (rank: number) => (rank === 1 ? FIRST_RANK : OTHER_RANKS);
+export const rankLayout = (isLarge: boolean) => (isLarge ? LARGE_RANK : SMALL_RANK);

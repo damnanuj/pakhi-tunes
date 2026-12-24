@@ -50,11 +50,13 @@ function LargeFooter({ name, artists, isActive, isPlaying }: { name: string; art
 const TrendingSongCard = memo(function TrendingSongCard({
   song,
   rank,
+  isLarge,
   numberSpace,
   onPlay,
 }: {
   song: ArtistSong;
   rank: number;
+  isLarge: boolean;
   numberSpace: number;
   onPlay: (song: ArtistSong) => void;
 }) {
@@ -62,8 +64,7 @@ const TrendingSongCard = memo(function TrendingSongCard({
   // → only the playing card redraws on play / pause
   const isPlaying = usePlayerStore((s) => s.isPlaying && s.activeTrack?.id === song.id);
   const { accent, onSurface, surface, textMuted } = themeColors.dark;
-  const { cover: size, radius } = rankLayout(rank);
-  const isLarge = rank === 1;
+  const { cover: size, radius } = rankLayout(isLarge);
   const name = decodeHtmlEntities(song.name);
   const artists = decodeHtmlEntities(song.artists?.primary?.map((artist) => artist.name).join(", ") ?? "");
   const cover = getSongCoverUrl(song.image, "500x500");
@@ -75,8 +76,8 @@ const TrendingSongCard = memo(function TrendingSongCard({
       accessibilityLabel={`Number ${rank}, ${name} by ${artists}`}
       style={({ pressed }) => ({ width: numberSpace + size, height: size, opacity: pressed ? 0.88 : 1 })}
     >
-      <View style={{ position: "absolute", left: numberSpace - rankOffset(rank), top: 0 }}>
-        <RankNumber rank={rank} color={rank <= 3 ? accent : textMuted} />
+      <View style={{ position: "absolute", left: numberSpace - rankOffset(rank, isLarge), top: 0 }}>
+        <RankNumber rank={rank} isLarge={isLarge} color={isLarge || rank <= 3 ? accent : textMuted} />
       </View>
       <View
         style={{

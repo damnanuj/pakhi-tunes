@@ -5,17 +5,17 @@ import { rankLayout } from "../utils/rowLayout";
 const DIGIT_EM = 0.66; // → every digit of the font is 0.66em wide
 
 /** → how far the cover sits from the number's left edge: the number's width minus the part behind the cover */
-export function rankOffset(rank: number) {
-  const { digit, digitStep, overlap } = rankLayout(rank);
+export function rankOffset(rank: number, isLarge: boolean) {
+  const { digit, digitStep, overlap } = rankLayout(isLarge);
   return digit + digitStep * (String(rank).length - 1) - overlap;
 }
 
 /** The outlined number of a trending song, partly hidden behind its cover and level with its bottom edge. */
-export default function RankNumber({ rank, color }: { rank: number; color: string }) {
-  const { cover: height, digit: width, digitStep, overlap, stroke } = rankLayout(rank);
+export default function RankNumber({ rank, isLarge, color }: { rank: number; isLarge: boolean; color: string }) {
+  const { cover: height, digit: width, digitStep, overlap, stroke } = rankLayout(isLarge);
 
   return (
-    <Svg width={rankOffset(rank) + overlap} height={height}>
+    <Svg width={rankOffset(rank, isLarge) + overlap} height={height}>
       {String(rank)
         .split("")
         .map((digit, i) => (

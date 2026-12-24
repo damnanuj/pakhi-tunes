@@ -28,16 +28,17 @@ export function TrendingSongsRowSkeleton({ bottomGap = 0 }: { bottomGap?: number
         {COLUMNS.map((ranks) => (
           <View key={ranks[0]} style={{ gap: rowGap }}>
             {ranks.map((rank) => {
-              const { cover, radius } = rankLayout(rank);
+              const isLarge = rank === 1;
+              const { cover, radius } = rankLayout(isLarge);
               return (
                 <View key={rank}>
                   <View style={{ position: "absolute", left: 0, top: 0 }}>
-                    <RankNumber rank={rank} color={themeColors.dark.borderSecondary} />
+                    <RankNumber rank={rank} isLarge={isLarge} color={themeColors.dark.borderSecondary} />
                   </View>
                   {/* → solid base, so the number doesn't show through the pulsing cover */}
                   <View
                     style={{
-                      marginLeft: rankOffset(rank),
+                      marginLeft: rankOffset(rank, isLarge),
                       width: cover,
                       borderRadius: radius,
                       backgroundColor: themeColors.dark.background,
