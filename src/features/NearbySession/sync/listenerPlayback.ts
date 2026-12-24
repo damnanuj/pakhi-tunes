@@ -5,11 +5,15 @@ import {
   isPositionSyncSuspended,
   suspendPositionSyncFromStatusForMs,
 } from "src/features/Player/utils/playerPositionSync";
-import type { HostPlaybackAnchor } from "../store/nearbySessionStore";
-import { useNearbySessionStore } from "../store/nearbySessionStore";
 import {
+  useNearbySessionStore,
+  type HostPlaybackAnchor,
+} from "../store/nearbySessionStore";
+import {
+  sessionHasPlayableTrack,
   sessionToActiveTrack,
-  type SessionTrackChangePayload,
+  type NearbySession,
+  type RoomPlayback,
 } from "../types/session.types";
 
 export const DRIFT_THRESHOLD_MS = 800;
@@ -49,7 +53,7 @@ function updateHostRepeatMode(repeatMode?: RepeatMode | string) {
     repeatMode === "one" ||
     repeatMode === "all"
   ) {
-    useNearbySessionStore.getState().setHostRepeatMode(repeatMode);
+    useNearbySessionStore.setState({ hostRepeatMode: repeatMode });
   }
 }
 
@@ -58,20 +62,18 @@ function updateHostPlaybackAnchor(
   playing: boolean,
   sentAt?: number
 ) {
-  useNearbySessionStore.getState().setHostPlaybackAnchor({
-    positionMs,
-    sentAt: sentAt ?? Date.now(),
-    playing,
+  useNearbySessionStore.setState({
+    hostPlaybackAnchor: { positionMs, sentAt: sentAt ?? Date.now(), playing },
   });
 }
 
 async function withRemoteSync<T>(fn: () => Promise<T>) {
   suspendPositionSyncFromStatusForMs(500);
-  useNearbySessionStore.getState().setIsApplyingRemoteSync(true);
+  useNearbySessionStore.setState({ isApplyingRemoteSync: true });
   try {
     return await fn();
   } finally {
-    useNearbySessionStore.getState().setIsApplyingRemoteSync(false);
+    useNearbySessionStore.setState({ isApplyingRemoteSync: false });
     suspendPositionSyncFromStatusForMs(350);
   }
 }
@@ -110,7 +112,7 @@ async function verifyAndCorrectSeek(targetMs: number) {
 }
 
 export async function applyRemoteTrackChange(
-  payload: SessionTrackChangePayload & { sentAt?: number }
+  payload: RoomPlayback & { sentAt?: number }
 ) {
   await withRemoteSync(async () => {
     updateHostRepeatMode(payload.repeatMode);
@@ -297,4 +299,10 @@ export async function correctListenerDrift(localMs: number) {
   } finally {
     suspendPositionSyncFromStatusForMs(350);
   }
+}
+
+/** Plays what the room plays, from the state the server sent when entering it. */
+export function followHost(session: NearbySession) {
+  if (!sessionHasPlayableTrack(session)) return;
+  void applyRemoteTrackChange({ ...session, positionMs: extrapolateSessionPosition(session) });
 }

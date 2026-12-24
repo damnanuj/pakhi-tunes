@@ -22,8 +22,12 @@ import MyText from "src/components/MyText";
 import themeColors from "src/utils/theme/colors";
 import { PlayerContext } from "../context/PlayerContext";
 import { usePlayerStore } from "../store/playerStore";
-import { useNearbySessionStore } from "src/features/NearbySession/store/nearbySessionStore";
-import { useNearbySessionActions } from "src/features/NearbySession/providers/NearbySessionProvider";
+import {
+  isListenerMode,
+  selectHostName,
+  useNearbySessionStore,
+} from "src/features/NearbySession/store/nearbySessionStore";
+import { leaveSession } from "src/features/NearbySession/sync/roomSync";
 import {
   MINI_PLAYER_GAP_ABOVE_TAB,
   MINI_PLAYER_MARGIN_BOTTOM,
@@ -49,22 +53,16 @@ function MiniPlayer() {
   const playback = useContext(PlayerContext);
   const togglePlayPause = playback?.togglePlayPause;
   const stopPlaybackAndClear = playback?.stopPlaybackAndClear;
-  const { leaveSession } = useNearbySessionActions();
-
-  // The player screen navigates itself once the track clears, so leaving from
-  // here only needs to tear down the session.
-  const handleLeave = useCallback(async () => {
-    await leaveSession();
-  }, [leaveSession]);
 
   const handleDismissSwipe = useCallback(async () => {
-    if (useNearbySessionStore.getState().role === "listener") {
-      await handleLeave();
+    // → the player screen closes itself once the song is gone
+    if (isListenerMode()) {
+      await leaveSession();
       return;
     }
     // Private host: clear playback only — room stays open until End Room
     await stopPlaybackAndClear?.();
-  }, [handleLeave, stopPlaybackAndClear]);
+  }, [stopPlaybackAndClear]);
 
   const dismissSwipeRef = useRef(handleDismissSwipe);
   dismissSwipeRef.current = handleDismissSwipe;
@@ -169,7 +167,7 @@ function MiniPlayer() {
   const positionMillis = usePlayerStore((s) => s.positionMillis);
   const durationMillis = usePlayerStore((s) => s.durationMillis);
   const sessionRole = useNearbySessionStore((s) => s.role);
-  const hostName = useNearbySessionStore((s) => s.hostName);
+  const hostName = useNearbySessionStore(selectHostName);
   const isListener = sessionRole === "listener";
 
   const progress = useMemo(() => {
@@ -254,7 +252,7 @@ function MiniPlayer() {
                   numberOfLines={1}
                 >
                   {isListener
-                    ? `Listening with ${hostName ?? "host"}`
+                    ? `Listening with ${hostName}`
                     : activeTrack.artist}
                 </MyText>
                 {durationMillis > 0 ? (
@@ -287,7 +285,7 @@ function MiniPlayer() {
           </Pressable>
           {isListener ? (
             <Pressable
-              onPress={() => void handleLeave()}
+              onPress={() => void leaveSession()}
               accessibilityLabel="Leave session"
               style={{
                 width: MINI_PLAYER_RING,

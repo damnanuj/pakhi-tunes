@@ -53,69 +53,44 @@ export type NearbySession = {
   trackDuration: number;
   playing: boolean;
   positionMs: number;
+  /** Server time at which positionMs was true. */
+  positionAt?: number | null;
+  repeatMode?: RepeatMode;
   listenerCount: number;
   listeners?: SessionListener[];
   queue?: SessionQueueTrack[];
   visibility?: "nearby" | "private";
   roomCode?: string | null;
   hostConnected?: boolean;
-  hostLastSeenAt?: string | null;
+  /** Time left before the room closes, while its host is away. */
+  closesInMs?: number | null;
   distanceMeters?: number;
   updatedAt?: string;
 };
 
 export type ActiveSession = NearbySession;
 
-export type UpsertSessionPayload = {
+/** A song as it travels between the host, the server and the listeners. */
+export type RoomTrack = {
   trackId: string;
   trackTitle: string;
   trackArtist: string;
   trackArtwork: string;
+  /** Stream link that works on every phone. */
   trackUri: string;
   trackDuration: number;
-  playing: boolean;
-  positionMs: number;
-  latitude: number;
-  longitude: number;
 };
 
-export type CreateRoomPayload = {
-  trackId?: string;
-  trackTitle?: string;
-  trackArtist?: string;
-  trackArtwork?: string;
-  trackUri?: string;
-  trackDuration?: number;
-  playing?: boolean;
-  positionMs?: number;
-};
-
-export type SessionTrackChangePayload = {
-  trackId: string;
-  trackTitle: string;
-  trackArtist: string;
-  trackArtwork: string;
-  trackUri: string;
-  trackDuration: number;
+/** What the host's player is doing. */
+export type RoomPlayback = RoomTrack & {
   positionMs: number;
   playing: boolean;
   repeatMode?: RepeatMode;
+  /** The host is still loading this song; play follows. */
+  loading?: boolean;
 };
 
-export type SessionHeartbeatPayload = {
-  positionMs: number;
-  playing: boolean;
-  trackId?: string;
-  latitude?: number;
-  longitude?: number;
-  repeatMode?: RepeatMode;
-};
-
-export type SessionPlaybackEventPayload = {
-  positionMs: number;
-  sentAt?: number;
-  repeatMode?: RepeatMode;
-};
+export type RoomPlace = { latitude: number; longitude: number };
 
 export function sessionHasPlayableTrack(session: {
   trackId?: string | null;
@@ -132,28 +107,6 @@ export function sessionToActiveTrack(session: NearbySession): ActiveTrack {
     artist: session.trackArtist,
     artworkUrl: session.trackArtwork,
     durationSec: Math.max(1, Math.round((session.trackDuration || 0) / 1000)),
-  };
-}
-
-export function activeTrackToSessionPayload(
-  track: ActiveTrack,
-  playing: boolean,
-  positionMs: number,
-  latitude: number,
-  longitude: number
-): UpsertSessionPayload {
-  return {
-    trackId: track.id,
-    trackTitle: track.title,
-    trackArtist: track.artist,
-    trackArtwork: track.artworkUrl,
-    trackUri: track.uri,
-    trackDuration:
-      track.durationSec > 0 ? track.durationSec * 1000 : positionMs,
-    playing,
-    positionMs,
-    latitude,
-    longitude,
   };
 }
 

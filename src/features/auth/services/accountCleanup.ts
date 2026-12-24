@@ -5,7 +5,7 @@ import { HISTORY_QUERY_KEY } from "src/features/history/queries/historyQuery";
 import { useLocalHistoryStore } from "src/features/history/store/localHistoryStore";
 import { forgetHomeRows } from "src/features/Home/store/homeRowsStore";
 import { MIX_QUERY_KEY } from "src/features/Mix/queries/mixQuery";
-import { dropRoom } from "src/features/NearbySession/utils/leaveRoom";
+import { dropRoom } from "src/features/NearbySession/sync/roomActions";
 import { stopPlayer } from "src/features/Player/playerCleanup";
 import { resetPlaybackPreferences } from "src/features/Player/store/playbackPreferences";
 import { PLAYLISTS_QUERY_KEY } from "src/features/Playlist/queries/playlistQuery";

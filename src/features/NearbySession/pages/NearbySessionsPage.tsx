@@ -10,7 +10,7 @@ import { useScrollBottomInset } from "src/hooks";
 import { useAuth } from "src/features/auth/hooks/useAuth";
 import NearbySessionsPanel from "../components/NearbySessionsPanel";
 import PrivateRoomPanel from "../components/PrivateRoomPanel";
-import { useNearbySessionStore } from "../store/nearbySessionStore";
+import { selectRoomCode, useNearbySessionStore } from "../store/nearbySessionStore";
 import {
   NEARBY_HOME_REDIRECT,
   redirectToSignInForNearby,
@@ -40,7 +40,7 @@ export default function NearbySessionsPage() {
   const router = useRouter();
   const { tab } = useLocalSearchParams<{ tab?: string | string[] }>();
   const { isAuthenticated, isHydrated } = useAuth();
-  const roomCode = useNearbySessionStore((s) => s.roomCode);
+  const roomCode = useNearbySessionStore(selectRoomCode);
   const activeSession = useNearbySessionStore((s) => s.activeSession);
   const requestedTab = parseTabParam(tab);
 

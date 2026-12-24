@@ -18,16 +18,14 @@ import NearbySessionCard from "./NearbySessionCard";
 import RoomMembersList from "./RoomMembersList";
 import RoomQueueList from "./RoomQueueList";
 import HostReconnectingBanner from "./HostReconnectingBanner";
-import { useNearbySessionActions } from "../providers/NearbySessionProvider";
-import { sessionSocketService } from "../services/sessionSocket.service";
-import { useNearbySessionStore } from "../store/nearbySessionStore";
+import { selectRoomCode, useNearbySessionStore } from "../store/nearbySessionStore";
+import { createRoom, joinByCode, stopRoom, takeRoomQueueItem } from "../sync/roomActions";
+import { leaveSession, resyncRoom } from "../sync/roomSync";
 import {
   sessionHasPlayableTrack,
   sessionQueueTrackToArtistSong,
   type SessionQueueTrack,
 } from "../types/session.types";
-import { refreshPrivateRoomState } from "../utils/refreshPrivateRoomState";
-import { syncRoomQueue } from "../utils/syncRoomQueue";
 
 type PrivateRoomPanelProps = {
   bottomPadding: number;
@@ -40,14 +38,12 @@ export default function PrivateRoomPanel({
   const activeTrack = usePlayerStore((s) => s.activeTrack);
   const isPlaying = usePlayerStore((s) => s.isPlaying);
   const role = useNearbySessionStore((s) => s.role);
-  const roomCode = useNearbySessionStore((s) => s.roomCode);
+  const roomCode = useNearbySessionStore(selectRoomCode);
   const activeSession = useNearbySessionStore((s) => s.activeSession);
-  const listenerCount = useNearbySessionStore((s) => s.listenerCount);
   const roomListeners = useNearbySessionStore((s) => s.roomListeners);
+  const listenerCount = roomListeners.length;
   const roomQueue = useNearbySessionStore((s) => s.roomQueue);
 
-  const { createRoom, stopRoom, joinByCode, leaveSession } =
-    useNearbySessionActions();
   const { playSongNow } = usePlayback();
 
   const [codeInput, setCodeInput] = useState("");
@@ -97,16 +93,7 @@ export default function PrivateRoomPanel({
     [bottomPadding]
   );
 
-  const refreshRoom = useCallback(async () => {
-    if (!isHostingPrivate && !isListeningPrivate) return;
-    try {
-      await refreshPrivateRoomState();
-    } catch {
-      appToast.error("Could not refresh room");
-    }
-  }, [isHostingPrivate, isListeningPrivate]);
-
-  const { refreshControl } = useRefreshable({ onRefresh: refreshRoom });
+  const { refreshControl } = useRefreshable({ onRefresh: resyncRoom });
 
   const handleCreateRoom = useCallback(async () => {
     setIsCreating(true);
@@ -115,7 +102,7 @@ export default function PrivateRoomPanel({
     } finally {
       setIsCreating(false);
     }
-  }, [createRoom]);
+  }, []);
 
   const handleJoinByCode = useCallback(async () => {
     setIsJoining(true);
@@ -127,7 +114,7 @@ export default function PrivateRoomPanel({
     } finally {
       setIsJoining(false);
     }
-  }, [codeInput, joinByCode]);
+  }, [codeInput]);
 
   const handleEndRoom = useCallback(async () => {
     setIsEnding(true);
@@ -136,7 +123,7 @@ export default function PrivateRoomPanel({
     } finally {
       setIsEnding(false);
     }
-  }, [stopRoom]);
+  }, []);
 
   const handleLeave = useCallback(async () => {
     setIsLeaving(true);
@@ -145,7 +132,7 @@ export default function PrivateRoomPanel({
     } finally {
       setIsLeaving(false);
     }
-  }, [leaveSession]);
+  }, []);
 
   const handleShareCode = useCallback(async () => {
     if (!roomCode) return;
@@ -178,19 +165,8 @@ export default function PrivateRoomPanel({
 
       setIsPlayingQueueItem(true);
       try {
-        const result = await sessionSocketService.playRoomQueueItemNow(
-          item.queueItemId
-        );
-        if (!result.ok || !result.item) {
-          appToast.error(result.error ?? "Could not play song");
-          return;
-        }
-
-        if (Array.isArray(result.queue)) {
-          syncRoomQueue(result.queue);
-        }
-
-        await playSongNow(sessionQueueTrackToArtistSong(result.item));
+        const taken = await takeRoomQueueItem(item.queueItemId);
+        if (taken) await playSongNow(sessionQueueTrackToArtistSong(taken));
       } finally {
         setIsPlayingQueueItem(false);
       }

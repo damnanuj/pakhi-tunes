@@ -1,5 +1,5 @@
 import type { Router } from "expo-router";
-import { useNearbySessionStore } from "../store/nearbySessionStore";
+import { selectRoomCode, useNearbySessionStore } from "../store/nearbySessionStore";
 
 export type ListenTogetherTab = "nearby" | "room";
 
@@ -11,8 +11,8 @@ export function resolveListenTogetherTab(
 }
 
 export function getActiveListenTogetherTab(): ListenTogetherTab {
-  const { roomCode, activeSession } = useNearbySessionStore.getState();
-  return resolveListenTogetherTab(roomCode, activeSession?.visibility);
+  const state = useNearbySessionStore.getState();
+  return resolveListenTogetherTab(selectRoomCode(state), state.activeSession?.visibility);
 }
 
 export function openListenTogether(router: Router) {

@@ -54,8 +54,12 @@ import FavoriteButton from "src/features/favorites/components/FavoriteButton";
 import DownloadButton from "src/features/Downloads/components/DownloadButton";
 import ListenerCountBadge from "src/features/NearbySession/components/ListenerCountBadge";
 import HostReconnectingBanner from "src/features/NearbySession/components/HostReconnectingBanner";
-import { useNearbySessionActions } from "src/features/NearbySession/providers/NearbySessionProvider";
-import { useNearbySessionStore } from "src/features/NearbySession/store/nearbySessionStore";
+import {
+  selectHostName,
+  selectRoomCode,
+  useNearbySessionStore,
+} from "src/features/NearbySession/store/nearbySessionStore";
+import { leaveSession } from "src/features/NearbySession/sync/roomSync";
 import {
   openListenTogether,
   resolveListenTogetherTab,
@@ -378,15 +382,14 @@ export default function FullPlayerPage() {
   const queueSource = usePlayerStore((s) => s.queueSource);
   const repeatMode = usePlayerStore((s) => s.repeatMode);
   const sessionRole = useNearbySessionStore((s) => s.role);
-  const listenerCount = useNearbySessionStore((s) => s.listenerCount);
-  const hostName = useNearbySessionStore((s) => s.hostName);
-  const roomCode = useNearbySessionStore((s) => s.roomCode);
+  const listenerCount = useNearbySessionStore((s) => s.roomListeners.length);
+  const hostName = useNearbySessionStore(selectHostName);
+  const roomCode = useNearbySessionStore(selectRoomCode);
   const sessionVisibility = useNearbySessionStore(
     (s) => s.activeSession?.visibility
   );
   const hostRepeatMode = useNearbySessionStore((s) => s.hostRepeatMode);
   const hostAnchor = useNearbySessionStore((s) => s.hostPlaybackAnchor);
-  const { leaveSession } = useNearbySessionActions();
   const isListener = sessionRole === "listener";
   const isHost = sessionRole === "host";
   const listenTogetherTab = resolveListenTogetherTab(
@@ -473,7 +476,7 @@ export default function FullPlayerPage() {
   // as well would pop twice.
   const handleLeave = useCallback(async () => {
     await leaveSession();
-  }, [leaveSession]);
+  }, []);
 
   const handleOpenListenTogether = useCallback(() => {
     openListenTogether(router);
@@ -531,7 +534,7 @@ export default function FullPlayerPage() {
         title={isListener ? "Listening Together" : "Playing Now"}
         message={
           isWaitingForHostTrack
-            ? `Waiting for ${hostName ?? "the host"} to play a song`
+            ? `Waiting for ${hostName} to play a song`
             : "Playback stopped"
         }
         rightContent={headerRightContent}
@@ -619,7 +622,7 @@ export default function FullPlayerPage() {
               style={{ letterSpacing: moderateScale(-0.2) }}
             >
               {isListener
-                ? `With ${hostName ?? "host"}`
+                ? `With ${hostName}`
                 : contextTitle}
             </MyText>
           </YStack>

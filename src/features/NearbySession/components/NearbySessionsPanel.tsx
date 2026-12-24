@@ -10,9 +10,10 @@ import { useAuth } from "src/features/auth/hooks/useAuth";
 import RadarScanView from "./RadarScanView";
 import NearbyListeningControl from "./NearbyListeningControl";
 import NearbySessionCard from "./NearbySessionCard";
-import { isSessionFresh, useNearbyDiscovery } from "../hooks/useNearbyDiscovery";
-import { useNearbySessionActions } from "../providers/NearbySessionProvider";
+import { useNearbyDiscovery } from "../hooks/useNearbyDiscovery";
 import { useNearbySessionStore } from "../store/nearbySessionStore";
+import { joinSession } from "../sync/roomActions";
+import { leaveSession } from "../sync/roomSync";
 import type { NearbySession } from "../types/session.types";
 import {
   DIALOG_ALLOW,
@@ -39,7 +40,7 @@ export default function NearbySessionsPanel({
   const isScanning = useNearbySessionStore((s) => s.isScanning);
   const role = useNearbySessionStore((s) => s.role);
   const activeSession = useNearbySessionStore((s) => s.activeSession);
-  const liveListenerCount = useNearbySessionStore((s) => s.listenerCount);
+  const liveListenerCount = useNearbySessionStore((s) => s.roomListeners.length);
   const locationPermission = useNearbySessionStore((s) => s.locationPermission);
 
   const [showPermissionInfo, setShowPermissionInfo] = useState(false);
@@ -54,7 +55,6 @@ export default function NearbySessionsPanel({
     discoverable &&
     role !== "listener";
 
-  const { joinSession, leaveSession } = useNearbySessionActions();
   const { scanOnce } = useNearbyDiscovery(discoveryEnabled);
 
   const { refreshControl } = useRefreshable({
@@ -90,23 +90,14 @@ export default function NearbySessionsPanel({
     } finally {
       setIsLeaving(false);
     }
-  }, [discoveryEnabled, leaveSession, scanOnce]);
+  }, [discoveryEnabled, scanOnce]);
 
   const orderedSessions = useMemo(() => {
-    const freshSessions = nearbySessions.filter(
-      (s) =>
-        s.id === joiningSessionId ||
-        s.id === activeSession?.id ||
-        isSessionFresh(s)
-    );
-    if (role !== "listener" || !activeSession) return freshSessions;
-    const active = freshSessions.find((s) => s.id === activeSession.id);
-    const mergedActive = active
-      ? { ...active, ...activeSession }
-      : activeSession;
-    const rest = freshSessions.filter((s) => s.id !== activeSession.id);
-    return [mergedActive, ...rest];
-  }, [activeSession, joiningSessionId, nearbySessions, role]);
+    if (role !== "listener" || !activeSession) return nearbySessions;
+    const scanned = nearbySessions.find((s) => s.id === activeSession.id);
+    const rest = nearbySessions.filter((s) => s.id !== activeSession.id);
+    return [{ ...scanned, ...activeSession }, ...rest];
+  }, [activeSession, nearbySessions, role]);
 
   const handleJoin = useCallback(
     async (session: NearbySession) => {
@@ -125,7 +116,7 @@ export default function NearbySessionsPanel({
         setJoiningSessionId(null);
       }
     },
-    [discoverable, joinSession, scanOnce]
+    [discoverable, scanOnce]
   );
 
   const handlePermissionConfirm = useCallback(async () => {
