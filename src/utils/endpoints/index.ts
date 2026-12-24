@@ -73,6 +73,7 @@ export const endpoints = {
     upNext: "/recommendations/up-next",
     becauseYouListened: "/recommendations/because-you-listened",
     newFromArtists: "/recommendations/new-from-artists",
+    trendingPlaylists: "/recommendations/trending-playlists",
   },
   mixes: {
     list: "/mixes",

@@ -5,6 +5,8 @@ import type {
   BecauseYouListenedResponse,
   NewFromArtists,
   NewFromArtistsResponse,
+  TrendingPlaylists,
+  TrendingPlaylistsResponse,
 } from "../types/homeRecs.types";
 
 export const HOME_ROW_LIMIT = 12;
@@ -25,4 +27,13 @@ export async function getNewFromArtists(): Promise<NewFromArtists> {
     { params: { limit: HOME_ROW_LIMIT } }
   );
   return data?.data ?? { results: [] };
+}
+
+/** → trending playlists blended from the listener's languages (always a mix) */
+export async function getTrendingPlaylists(): Promise<TrendingPlaylists> {
+  const { data } = await apiClient.get<TrendingPlaylistsResponse>(
+    endpoints.recommendations.trendingPlaylists,
+    { params: { limit: HOME_ROW_LIMIT } }
+  );
+  return data?.data ?? { languages: [], results: [] };
 }

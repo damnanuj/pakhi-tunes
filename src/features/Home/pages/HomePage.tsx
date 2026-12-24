@@ -22,6 +22,7 @@ import MadeForYouRow from "src/features/Mix/components/MadeForYouRow";
 import JumpBackInGrid from "src/features/Recents/components/JumpBackInGrid";
 import BecauseYouListenedRow from "src/features/Recommendations/components/BecauseYouListenedRow";
 import NewFromArtistsRow from "src/features/Recommendations/components/NewFromArtistsRow";
+import TrendingPlaylistsRow from "src/features/Recommendations/components/TrendingPlaylistsRow";
 import { useHomeLanguages } from "src/features/Taste/store/tasteStore";
 import { homeQueryKeys, useHomePageQueries } from "../hooks/useHomePageQueries";
 
@@ -47,6 +48,7 @@ function HomeSections() {
       <View style={{ marginBottom: SECTION_GAP }}>
         <NewAlbumsSection />
       </View>
+      <TrendingPlaylistsRow bottomGap={SECTION_GAP} />
       <TopArtistsSection />
     </>
   );

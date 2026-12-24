@@ -51,3 +51,18 @@ export type NewRelease = {
 export type NewFromArtists = { results: NewRelease[] };
 
 export type NewFromArtistsResponse = ApiResponse<NewFromArtists>;
+
+/** One card of "Trending playlists": opens the catalog playlist page. */
+export type TrendingPlaylist = {
+  id: string;
+  name: string;
+  image: ArtistSongImage[];
+  songCount: number;
+  followerCount: number;
+  /** The language list it came from ("punjabi") */
+  language: string;
+};
+
+export type TrendingPlaylists = { languages: string[]; results: TrendingPlaylist[] };
+
+export type TrendingPlaylistsResponse = ApiResponse<TrendingPlaylists>;
