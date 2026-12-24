@@ -1,39 +1,35 @@
 import Svg, { Text as SvgText } from "react-native-svg";
 import themeColors from "src/utils/theme/colors";
-import { rankLayout } from "../utils/rowLayout";
+import { RANK_LAYOUT } from "../utils/rowLayout";
 
-const DIGIT_EM = 0.66; // → every digit of the font is 0.66em wide
+const { cover: HEIGHT, overlap: OVERLAP, digit: DIGIT, digitStep: DIGIT_STEP, stroke: STROKE } = RANK_LAYOUT;
+const FONT_SIZE = DIGIT / 0.66; // → every digit of the font is 0.66em wide
 
-/** → how far the cover sits from the number's left edge: the number's width minus the part behind the cover */
-export function rankOffset(rank: number, isLarge: boolean) {
-  const { digit, digitStep, overlap } = rankLayout(isLarge);
-  return digit + digitStep * (String(rank).length - 1) - overlap;
-}
+/** → how far the cover sits from the card's left edge: the number's width minus the part behind the cover */
+export const rankOffset = (rank: number) => DIGIT + DIGIT_STEP * (String(rank).length - 1) - OVERLAP;
 
-/** The outlined number of a trending song, partly hidden behind its cover and level with its bottom edge. */
-export default function RankNumber({ rank, isLarge, color }: { rank: number; isLarge: boolean; color: string }) {
-  const { cover: height, digit: width, digitStep, overlap, stroke } = rankLayout(isLarge);
+/** The huge outlined number of a trending song, partly hidden behind its cover. */
+export default function RankNumber({ rank, color }: { rank: number; color: string }) {
+  const digits = String(rank).split("");
 
   return (
-    <Svg width={rankOffset(rank, isLarge) + overlap} height={height}>
-      {String(rank)
-        .split("")
-        .map((digit, i) => (
-          <SvgText
-            key={i}
-            // → digits overlap a little, so "10" stays one shape and not too wide
-            x={digitStep * i + width / 2}
-            y={height - stroke * 2}
-            textAnchor="middle"
-            fontFamily="MPlusRounded900"
-            fontSize={width / DIGIT_EM}
-            fill={themeColors.dark.background}
-            stroke={color}
-            strokeWidth={stroke}
-          >
-            {digit}
-          </SvgText>
-        ))}
+    <Svg width={rankOffset(rank) + OVERLAP} height={HEIGHT}>
+      {digits.map((digit, i) => (
+        <SvgText
+          key={i}
+          // → digits overlap a little, so "10" stays one shape and not too wide
+          x={DIGIT_STEP * i + DIGIT / 2}
+          y={HEIGHT - STROKE * 2}
+          textAnchor="middle"
+          fontFamily="MPlusRounded900"
+          fontSize={FONT_SIZE}
+          fill={themeColors.dark.background}
+          stroke={color}
+          strokeWidth={STROKE}
+        >
+          {digit}
+        </SvgText>
+      ))}
     </Svg>
   );
 }
