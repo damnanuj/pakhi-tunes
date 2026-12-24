@@ -5,18 +5,18 @@ import MyText from "src/components/MyText";
 import themeColors from "src/utils/theme/colors";
 import { moderateScale, scale, SCREEN_WIDTH, verticalScale } from "src/utils/functions/dimensions";
 import { useScrollBottomInset } from "src/hooks";
-import GenreCard from "src/features/Genres/components/GenreCard";
 import { GENRES, type GenreLink } from "src/utils/constants/genres";
+import GenreTile from "./GenreTile";
 import RecentSearchesSection from "./RecentSearchesSection";
 
-const COLUMNS = 3;
+const COLUMNS = 2;
 const SIDE = scale(20);
-const GAP = scale(10);
-// → whole numbers, so the third card never wraps to the next line because of rounding
+const GAP = scale(12);
+// → whole numbers, so the second card never wraps to the next line because of rounding
 const CARD_WIDTH = Math.floor((SCREEN_WIDTH - SIDE * 2 - GAP * (COLUMNS - 1)) / COLUMNS);
-const CARD_HEIGHT = moderateScale(130);
+const CARD_HEIGHT = moderateScale(100);
 
-/** Search page before typing: recent searches and all genres, three in a row. Nothing here needs a request. */
+/** Search page before typing: recent searches and all genres, two in a row. Nothing here needs a request. */
 function ExploreGenres({ onSelectRecentSearch }: { onSelectRecentSearch: (term: string) => void }) {
   const router = useRouter();
   const scrollBottomPadding = useScrollBottomInset({ includeTabBar: true, extra: verticalScale(20) });
@@ -47,14 +47,7 @@ function ExploreGenres({ onSelectRecentSearch }: { onSelectRecentSearch: (term: 
       </MyText>
       <View style={{ flexDirection: "row", flexWrap: "wrap", paddingHorizontal: SIDE, gap: GAP }}>
         {GENRES.map((genre) => (
-          <GenreCard
-            key={genre.slug}
-            genre={genre}
-            width={CARD_WIDTH}
-            height={CARD_HEIGHT}
-            compact
-            onPress={openGenre}
-          />
+          <GenreTile key={genre.slug} genre={genre} width={CARD_WIDTH} height={CARD_HEIGHT} onPress={openGenre} />
         ))}
       </View>
     </ScrollView>

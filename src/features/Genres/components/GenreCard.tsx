@@ -11,15 +11,12 @@ type GenreCardProps = {
   genre: GenreLink;
   width: number;
   height: number;
-  /** Smaller text and corners, for three cards in a row */
-  compact?: boolean;
   onPress: (genre: GenreLink) => void;
 };
 
-/** A genre's photo with its name (Home and Search). Pulses until the photo is there; without one the name still shows. */
-function GenreCard({ genre, width, height, compact = false, onPress }: GenreCardProps) {
+/** Home genre card: the photo with its name. Pulses until the photo is there; without one the name still shows. */
+function GenreCard({ genre, width, height, onPress }: GenreCardProps) {
   const [isLoading, setIsLoading] = useState(true);
-  const radius = moderateScale(compact ? 12 : 16);
 
   return (
     <Pressable
@@ -29,7 +26,7 @@ function GenreCard({ genre, width, height, compact = false, onPress }: GenreCard
       style={({ pressed }) => ({
         width,
         height,
-        borderRadius: radius,
+        borderRadius: moderateScale(16),
         overflow: "hidden",
         backgroundColor: themeColors.dark.surface,
         opacity: pressed ? 0.88 : 1,
@@ -51,13 +48,13 @@ function GenreCard({ genre, width, height, compact = false, onPress }: GenreCard
           bottom: 0,
           left: 0,
           right: 0,
-          paddingHorizontal: moderateScale(compact ? 8 : 12),
-          paddingVertical: moderateScale(compact ? 8 : 16),
+          paddingHorizontal: moderateScale(12),
+          paddingVertical: moderateScale(16),
           backgroundColor: "rgba(0,0,0,0.5)",
         }}
       >
         <MyText
-          fontSize={moderateScale(compact ? 13 : 20)}
+          fontSize={moderateScale(20)}
           fontWeight="700"
           color={themeColors.dark.onSurface}
           numberOfLines={2}
