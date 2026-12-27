@@ -1,5 +1,5 @@
 import { waitForListeningReports } from "src/features/listening/services/listeningTracker";
-import { leaveRoom } from "src/features/NearbySession/utils/leaveRoom";
+import { leaveRoom } from "src/features/NearbySession/sync/roomActions";
 import { unlinkDeviceUser } from "src/features/notifications/services/deviceRegistration";
 import { stopPlayer } from "src/features/Player/playerCleanup";
 import { useAuthStore } from "../store/authStore";

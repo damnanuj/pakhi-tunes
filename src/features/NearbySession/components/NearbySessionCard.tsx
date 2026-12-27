@@ -22,14 +22,13 @@ const LEAVE_RED = "#EF4444";
 
 type NearbySessionCardProps = {
   session: NearbySession;
-  onJoin: (session: NearbySession) => void;
+  onJoin?: (session: NearbySession) => void;
   onLeave?: () => void;
   isJoining?: boolean;
   isLeaving?: boolean;
   isActiveSession?: boolean;
   listenerCountOverride?: number;
   showAction?: boolean;
-  leaveLabel?: string;
 };
 
 function formatDistance(meters?: number) {
@@ -86,7 +85,6 @@ export default function NearbySessionCard({
   isActiveSession = false,
   listenerCountOverride,
   showAction = true,
-  leaveLabel = "Leave",
 }: NearbySessionCardProps) {
   const isLeaveMode = isActiveSession;
   const isBusy = isJoining || isLeaving;
@@ -246,7 +244,7 @@ export default function NearbySessionCard({
 
             {showAction ? (
             <Pressable
-              onPress={() => (isLeaveMode ? onLeave?.() : onJoin(session))}
+              onPress={() => (isLeaveMode ? onLeave?.() : onJoin?.(session))}
               disabled={isBusy}
               style={{
                 flexDirection: "row",
@@ -287,7 +285,7 @@ export default function NearbySessionCard({
                       weight="700"
                       color={themeColors.dark.onAccent}
                     >
-                      {leaveLabel}
+                      Leave
                     </MyText>
                   </>
                 )

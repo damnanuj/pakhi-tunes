@@ -53,12 +53,15 @@ import LyricsPanel from "../components/LyricsPanel";
 import FavoriteButton from "src/features/favorites/components/FavoriteButton";
 import DownloadButton from "src/features/Downloads/components/DownloadButton";
 import ListenerCountBadge from "src/features/NearbySession/components/ListenerCountBadge";
-import HostReconnectingBanner from "src/features/NearbySession/components/HostReconnectingBanner";
-import { useNearbySessionActions } from "src/features/NearbySession/providers/NearbySessionProvider";
-import { useNearbySessionStore } from "src/features/NearbySession/store/nearbySessionStore";
+import RoomStatusBanner from "src/features/NearbySession/components/RoomStatusBanner";
+import {
+  selectHostName,
+  useNearbySessionStore,
+} from "src/features/NearbySession/store/nearbySessionStore";
+import { leaveSession } from "src/features/NearbySession/sync/roomSync";
 import {
   openListenTogether,
-  resolveListenTogetherTab,
+  selectListenTogetherTab,
 } from "src/features/NearbySession/utils/openListenTogether";
 import {
   ghostControlStyle,
@@ -378,38 +381,25 @@ export default function FullPlayerPage() {
   const queueSource = usePlayerStore((s) => s.queueSource);
   const repeatMode = usePlayerStore((s) => s.repeatMode);
   const sessionRole = useNearbySessionStore((s) => s.role);
-  const listenerCount = useNearbySessionStore((s) => s.listenerCount);
-  const hostName = useNearbySessionStore((s) => s.hostName);
-  const roomCode = useNearbySessionStore((s) => s.roomCode);
-  const sessionVisibility = useNearbySessionStore(
-    (s) => s.activeSession?.visibility
-  );
-  const hostRepeatMode = useNearbySessionStore((s) => s.hostRepeatMode);
-  const hostAnchor = useNearbySessionStore((s) => s.hostPlaybackAnchor);
-  const { leaveSession } = useNearbySessionActions();
+  const listenerCount = useNearbySessionStore((s) => s.roomListeners.length);
+  const hostName = useNearbySessionStore(selectHostName);
+  const hostRepeatMode = useNearbySessionStore((s) => s.activeSession?.repeatMode ?? "off");
   const isListener = sessionRole === "listener";
   const isHost = sessionRole === "host";
-  const listenTogetherTab = resolveListenTogetherTab(
-    roomCode,
-    sessionVisibility
-  );
+  const listenTogetherTab = useNearbySessionStore(selectListenTogetherTab);
   const listenTogetherLabel =
     listenTogetherTab === "room" ? "Room" : "Nearby";
   const displayRepeatMode = isListener ? hostRepeatMode : repeatMode;
-  const displayIsPlaying = isListener
-    ? (hostAnchor?.playing ?? isPlaying)
-    : isPlaying;
 
   // A listener whose host cleared the song stays in the room and waits for the
   // next one, so only leave the screen when there is no session holding it open.
-  const isWaitingForHostTrack = isListener && Boolean(sessionVisibility);
 
   useEffect(() => {
     if (activeTrack) {
       hasExitedRef.current = false;
       return;
     }
-    if (isWaitingForHostTrack || hasExitedRef.current) return;
+    if (isListener || hasExitedRef.current) return;
 
     // This screen owns the exit: leave paths clear the track and let this run,
     // so there is exactly one navigation no matter what cleared playback.
@@ -419,7 +409,7 @@ export default function FullPlayerPage() {
     } else {
       router.replace("/(tabs)/home");
     }
-  }, [activeTrack, isWaitingForHostTrack, router]);
+  }, [activeTrack, isListener, router]);
 
   const progress = useMemo(() => {
     if (!durationMillis || durationMillis <= 0) return 0;
@@ -473,7 +463,7 @@ export default function FullPlayerPage() {
   // as well would pop twice.
   const handleLeave = useCallback(async () => {
     await leaveSession();
-  }, [leaveSession]);
+  }, []);
 
   const handleOpenListenTogether = useCallback(() => {
     openListenTogether(router);
@@ -530,12 +520,12 @@ export default function FullPlayerPage() {
       <PlayerPlaceholder
         title={isListener ? "Listening Together" : "Playing Now"}
         message={
-          isWaitingForHostTrack
-            ? `Waiting for ${hostName ?? "the host"} to play a song`
+          isListener
+            ? `Waiting for ${hostName} to play a song`
             : "Playback stopped"
         }
         rightContent={headerRightContent}
-        showSpinner={isWaitingForHostTrack}
+        showSpinner={isListener}
       />
     );
   }
@@ -579,7 +569,7 @@ export default function FullPlayerPage() {
       />
       {isListener ? (
         <YStack px={scale(20)} pt={verticalScale(8)}>
-          <HostReconnectingBanner />
+          <RoomStatusBanner />
         </YStack>
       ) : null}
 
@@ -619,7 +609,7 @@ export default function FullPlayerPage() {
               style={{ letterSpacing: moderateScale(-0.2) }}
             >
               {isListener
-                ? `With ${hostName ?? "host"}`
+                ? `With ${hostName}`
                 : contextTitle}
             </MyText>
           </YStack>
@@ -742,7 +732,7 @@ export default function FullPlayerPage() {
                 onPress={onPlayPause}
                 accessibilityRole="button"
                 accessibilityLabel={
-                  showMainFabSpinner ? "Loading" : displayIsPlaying ? "Pause" : "Play"
+                  showMainFabSpinner ? "Loading" : isPlaying ? "Pause" : "Play"
                 }
                 android_ripple={
                   isListener
@@ -772,7 +762,7 @@ export default function FullPlayerPage() {
                     color={themeColors.dark.onAccent}
                     size="large"
                   />
-                ) : displayIsPlaying ? (
+                ) : isPlaying ? (
                   <Pause
                     size={moderateScale(30)}
                     color={themeColors.dark.onAccent}

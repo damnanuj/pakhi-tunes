@@ -1,11 +1,12 @@
+import type { AxiosError } from "axios";
 import apiClient from "src/utils/api/client";
 import { endpoints } from "src/utils/endpoints";
 import type { AuthUser } from "src/features/auth/types/auth.types";
 import type {
   ActiveSession,
-  CreateRoomPayload,
   NearbySession,
-  UpsertSessionPayload,
+  RoomPlace,
+  RoomPlayback,
 } from "../types/session.types";
 
 type ApiEnvelope<T> = {
@@ -31,25 +32,31 @@ export async function fetchNearbySessions(params: {
   return data.data;
 }
 
-export async function upsertHostSession(payload: UpsertSessionPayload) {
+export async function startNearbySession(payload: RoomPlayback & RoomPlace) {
   const { data } = await apiClient.post<
     ApiEnvelope<{ session: ActiveSession }>
   >(endpoints.sessions.create, payload);
   return data.data.session;
 }
 
-export async function createPrivateRoom(payload: CreateRoomPayload) {
+export async function createPrivateRoom(payload: Partial<RoomPlayback>) {
   const { data } = await apiClient.post<
     ApiEnvelope<{ session: ActiveSession }>
   >(endpoints.sessions.createRoom, payload);
   return data.data.session;
 }
 
+/** Null if no open room has this code. */
 export async function fetchSessionByCode(code: string) {
-  const { data } = await apiClient.get<
-    ApiEnvelope<{ session: ActiveSession }>
-  >(endpoints.sessions.byCode(code));
-  return data.data.session;
+  try {
+    const { data } = await apiClient.get<
+      ApiEnvelope<{ session: ActiveSession }>
+    >(endpoints.sessions.byCode(code));
+    return data.data.session;
+  } catch (error) {
+    if ((error as AxiosError).response?.status === 404) return null;
+    throw error;
+  }
 }
 
 export async function fetchMySession() {
@@ -64,22 +71,6 @@ export async function stopHostSession(sessionId: string) {
     ApiEnvelope<{ stopped: boolean }>
   >(endpoints.sessions.item(sessionId));
   return data.data;
-}
-
-export async function patchSessionPosition(
-  sessionId: string,
-  payload: {
-    positionMs: number;
-    playing: boolean;
-    latitude?: number;
-    longitude?: number;
-    trackId?: string;
-  }
-) {
-  const { data } = await apiClient.patch<
-    ApiEnvelope<{ session: ActiveSession }>
-  >(endpoints.sessions.position(sessionId), payload);
-  return data.data.session;
 }
 
 export async function updateDiscoverable(discoverable: boolean) {

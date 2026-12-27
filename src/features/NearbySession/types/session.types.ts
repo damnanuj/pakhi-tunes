@@ -9,7 +9,7 @@ export type SessionListener = {
   avatar: string | null;
 };
 
-export type SessionQueueAddedBy = {
+type SessionQueueAddedBy = {
   userId: string;
   name: string;
   avatar: string | null;
@@ -29,7 +29,7 @@ export type SessionQueueTrack = {
   addedAt: string;
 };
 
-export type SessionQueueAddPayload = {
+type SessionQueueAddPayload = {
   songId: string;
   encryptedId?: string;
   title: string;
@@ -53,69 +53,51 @@ export type NearbySession = {
   trackDuration: number;
   playing: boolean;
   positionMs: number;
+  /** Server time at which positionMs was true. */
+  positionAt?: number | null;
+  repeatMode?: RepeatMode;
   listenerCount: number;
   listeners?: SessionListener[];
   queue?: SessionQueueTrack[];
   visibility?: "nearby" | "private";
   roomCode?: string | null;
   hostConnected?: boolean;
-  hostLastSeenAt?: string | null;
+  /** Time left before the room closes, while its host is away. */
+  closesInMs?: number | null;
   distanceMeters?: number;
   updatedAt?: string;
 };
 
 export type ActiveSession = NearbySession;
 
-export type UpsertSessionPayload = {
+/** A song as it travels between the host, the server and the listeners. */
+export type RoomTrack = {
   trackId: string;
   trackTitle: string;
   trackArtist: string;
   trackArtwork: string;
+  /** Stream link that works on every phone. */
   trackUri: string;
   trackDuration: number;
-  playing: boolean;
-  positionMs: number;
-  latitude: number;
-  longitude: number;
 };
 
-export type CreateRoomPayload = {
-  trackId?: string;
-  trackTitle?: string;
-  trackArtist?: string;
-  trackArtwork?: string;
-  trackUri?: string;
-  trackDuration?: number;
-  playing?: boolean;
-  positionMs?: number;
-};
-
-export type SessionTrackChangePayload = {
-  trackId: string;
-  trackTitle: string;
-  trackArtist: string;
-  trackArtwork: string;
-  trackUri: string;
-  trackDuration: number;
+/** What the host's player is doing. */
+export type RoomPlayback = RoomTrack & {
   positionMs: number;
+  /** Server time at which positionMs was true. */
+  at?: number;
   playing: boolean;
   repeatMode?: RepeatMode;
+  /** The host is still loading this song; play follows. */
+  loading?: boolean;
 };
 
-export type SessionHeartbeatPayload = {
-  positionMs: number;
-  playing: boolean;
-  trackId?: string;
-  latitude?: number;
-  longitude?: number;
-  repeatMode?: RepeatMode;
-};
+export type RoomPlace = { latitude: number; longitude: number };
 
-export type SessionPlaybackEventPayload = {
-  positionMs: number;
-  sentAt?: number;
-  repeatMode?: RepeatMode;
-};
+/** Phone time from the time left. The server sends time left, because phone clocks can be wrong. */
+export function closingTime(closesInMs?: number | null) {
+  return closesInMs == null ? null : Date.now() + closesInMs;
+}
 
 export function sessionHasPlayableTrack(session: {
   trackId?: string | null;
@@ -124,7 +106,7 @@ export function sessionHasPlayableTrack(session: {
   return Boolean(session.trackId?.trim() && session.trackUri?.trim());
 }
 
-export function sessionToActiveTrack(session: NearbySession): ActiveTrack {
+export function sessionToActiveTrack(session: RoomTrack): ActiveTrack {
   return {
     id: session.trackId,
     uri: session.trackUri,
@@ -132,28 +114,6 @@ export function sessionToActiveTrack(session: NearbySession): ActiveTrack {
     artist: session.trackArtist,
     artworkUrl: session.trackArtwork,
     durationSec: Math.max(1, Math.round((session.trackDuration || 0) / 1000)),
-  };
-}
-
-export function activeTrackToSessionPayload(
-  track: ActiveTrack,
-  playing: boolean,
-  positionMs: number,
-  latitude: number,
-  longitude: number
-): UpsertSessionPayload {
-  return {
-    trackId: track.id,
-    trackTitle: track.title,
-    trackArtist: track.artist,
-    trackArtwork: track.artworkUrl,
-    trackUri: track.uri,
-    trackDuration:
-      track.durationSec > 0 ? track.durationSec * 1000 : positionMs,
-    playing,
-    positionMs,
-    latitude,
-    longitude,
   };
 }
 
@@ -189,7 +149,7 @@ export function artistSongToSessionQueuePayload(
 }
 
 export function sessionQueueTrackToArtistSong(
-  item: SessionQueueTrack
+  item: SessionQueueAddPayload
 ): ArtistSong {
   const artist = stubArtist(item.artist);
   return {
@@ -219,4 +179,16 @@ export function sessionQueueTrackToArtistSong(
       : [],
     downloadUrl: item.downloadUrl ?? [],
   };
+}
+
+/** The song a room is on, for the host to play again. */
+export function roomTrackToArtistSong(track: RoomTrack): ArtistSong {
+  return sessionQueueTrackToArtistSong({
+    songId: track.trackId,
+    title: track.trackTitle,
+    artist: track.trackArtist,
+    artworkUrl: track.trackArtwork,
+    durationSec: Math.round(track.trackDuration / 1000),
+    downloadUrl: [{ quality: "320kbps", url: track.trackUri }],
+  });
 }

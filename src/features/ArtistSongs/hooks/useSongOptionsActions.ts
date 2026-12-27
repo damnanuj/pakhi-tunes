@@ -10,7 +10,7 @@ import { useLocalFavoriteSongIds } from "src/features/favorites/hooks/useLocalFa
 import { useToggleFavorite } from "src/features/favorites/hooks/useToggleFavorite";
 import { artistSongToFavoritePayload } from "src/features/favorites/types/favorites.types";
 import { useNearbySessionStore } from "src/features/NearbySession/store/nearbySessionStore";
-import { requestRoomPlayNextIfListener } from "src/features/NearbySession/utils/requestRoomPlayNextIfListener";
+import { addToRoomQueue } from "src/features/NearbySession/sync/roomActions";
 import { usePlayerStore } from "src/features/Player/store/playerStore";
 import { hasQueue, isSongInQueue, canBootstrapQueue, isSongImmediatelyNext } from "src/features/Player/utils/queueHelpers";
 import { decodeHtmlEntities } from "src/utils/functions/decodeHtmlEntities";
@@ -250,7 +250,7 @@ export function useSongOptionsActions(
 
   const handleAddToQueuePress = useCallback(() => {
     if (isPrivateRoomListener) {
-      void requestRoomPlayNextIfListener(song);
+      void addToRoomQueue(song);
       return;
     }
     addSongToQueue(song);
@@ -259,7 +259,7 @@ export function useSongOptionsActions(
 
   const handlePlayNextPress = useCallback(() => {
     if (isPrivateRoomListener) {
-      void requestRoomPlayNextIfListener(song);
+      void addToRoomQueue(song);
       return;
     }
     playSongNext(song);

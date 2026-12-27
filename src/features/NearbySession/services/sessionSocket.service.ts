@@ -1,270 +1,138 @@
-import { io, type Socket } from "socket.io-client";
-import { ENV } from "src/utils/constants/env";
+import { io } from "socket.io-client";
 import { getAuthToken } from "src/features/auth/store/authStore";
-import type { RepeatMode } from "src/features/Player/types";
-import type {
-  SessionHeartbeatPayload,
-  SessionListener,
-  SessionQueueAddPayload,
-  SessionQueueTrack,
-  SessionTrackChangePayload,
-} from "../types/session.types";
+import { ENV } from "src/utils/constants/env";
+import type { ActiveSession, SessionQueueTrack } from "../types/session.types";
 
-type AckResponse = {
+export type RoomAnswer = {
   ok: boolean;
   error?: string;
-  session?: unknown;
+  session?: ActiveSession;
   queue?: SessionQueueTrack[];
-  item?: SessionQueueTrack | null;
-  listeners?: SessionListener[];
-  listenerCount?: number;
+  item?: SessionQueueTrack;
+  /** clock:sync only: the server's time. */
+  now?: number;
 };
 
-// Socket.io payloads are untyped at the wire; callers narrow in their handlers.
+// Socket messages are untyped at the wire; handlers say what they expect.
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
-type SocketHandler = (...args: any[]) => void;
+type Handlers = Record<string, (payload: any) => void>;
 
-const QUEUE_ADD_TIMEOUT_MS = 8_000;
-const HOST_STOP_TIMEOUT_MS = 4_000;
+const ANSWER_TIMEOUT_MS = 8_000;
+/** A server that was asleep needs up to a minute to start. */
+const CONNECT_TIMEOUT_MS = 60_000;
+/** A running attempt gets this long before connect() starts a new one… */
+const ATTEMPT_MS = 20_000;
+/** …and after a failed one it waits this long. */
+const RETRY_GAP_MS = 3_000;
 
-class SessionSocketService {
-  private socket: Socket | null = null;
-  private readonly handlers = new Map<string, Set<SocketHandler>>();
+export const OFFLINE: RoomAnswer = {
+  ok: false,
+  error: "Can't reach the room server. Check your internet and try again.",
+};
 
-  private applyHandlersToSocket(socket: Socket) {
-    for (const [event, set] of this.handlers) {
-      for (const handler of set) {
-        socket.on(event, handler);
-      }
-    }
-  }
+// → one socket for the whole app; each connection signs in with the current account
+const socket = io(ENV.SOCKET_URL, {
+  autoConnect: false,
+  auth: (send) => send({ token: getAuthToken() }),
+  transports: ["websocket", "polling"],
+  reconnectionDelayMax: 5_000,
+});
 
-  connect() {
-    const token = getAuthToken();
-    if (!token) return null;
+let triedAt = 0;
+let isTrying = false;
+let waiting: Promise<boolean> | null = null;
 
-    if (this.socket?.connected) return this.socket;
-
-    if (this.socket) {
-      this.socket.disconnect();
-      this.socket = null;
-    }
-
-    this.socket = io(ENV.SOCKET_URL, {
-      auth: { token },
-      transports: ["websocket", "polling"],
-      reconnection: true,
-      reconnectionAttempts: 10,
-      reconnectionDelay: 1000,
-      reconnectionDelayMax: 5000,
-    });
-
-    this.applyHandlersToSocket(this.socket);
-    return this.socket;
-  }
-
-  getSocket() {
-    return this.socket;
-  }
-
-  disconnect() {
-    this.socket?.disconnect();
-    this.socket = null;
-  }
-
-  on(event: string, handler: SocketHandler) {
-    let set = this.handlers.get(event);
-    if (!set) {
-      set = new Set();
-      this.handlers.set(event, set);
-    }
-    set.add(handler);
-    this.socket?.on(event, handler);
-  }
-
-  off(event: string, handler?: SocketHandler) {
-    if (handler) {
-      this.handlers.get(event)?.delete(handler);
-      if (this.handlers.get(event)?.size === 0) {
-        this.handlers.delete(event);
-      }
-      this.socket?.off(event, handler);
-      return;
-    }
-
-    this.handlers.delete(event);
-    this.socket?.off(event);
-  }
-
-  emitHostStart(sessionId: string) {
-    return new Promise<{
-      ok: boolean;
-      error?: string;
-      queue?: SessionQueueTrack[];
-      listeners?: SessionListener[];
-      listenerCount?: number;
-    }>((resolve) => {
-      if (!this.socket?.connected) {
-        resolve({ ok: false, error: "Socket not connected" });
-        return;
-      }
-      this.socket.emit("host:start", { sessionId }, (ack: AckResponse) => {
-        resolve({
-          ok: Boolean(ack?.ok),
-          error: ack?.error,
-          queue: Array.isArray(ack?.queue) ? ack.queue : undefined,
-          listeners: Array.isArray(ack?.listeners) ? ack.listeners : undefined,
-          listenerCount:
-            ack?.listenerCount !== undefined
-              ? Math.max(0, Number(ack.listenerCount))
-              : undefined,
-        });
-      });
-    });
-  }
-
-  emitHostPlay(positionMs: number, repeatMode?: RepeatMode) {
-    this.socket?.emit("host:play", { positionMs, repeatMode });
-  }
-
-  emitHostPause(positionMs: number, repeatMode?: RepeatMode) {
-    this.socket?.emit("host:pause", { positionMs, repeatMode });
-  }
-
-  emitHostSeek(positionMs: number, repeatMode?: RepeatMode) {
-    this.socket?.emit("host:seek", { positionMs, repeatMode });
-  }
-
-  emitHostTrackChange(payload: SessionTrackChangePayload) {
-    this.socket?.emit("host:trackChange", payload);
-  }
-
-  emitHostHeartbeat(payload: SessionHeartbeatPayload) {
-    this.socket?.emit("host:heartbeat", payload);
-  }
-
-  emitHostStop() {
-    return new Promise<{ ok: boolean; error?: string }>((resolve) => {
-      if (!this.socket?.connected) {
-        resolve({ ok: false, error: "Socket not connected" });
-        return;
-      }
-
-      let settled = false;
-      const timer = setTimeout(() => {
-        if (settled) return;
-        settled = true;
-        resolve({ ok: false, error: "Request timed out" });
-      }, HOST_STOP_TIMEOUT_MS);
-
-      this.socket.emit("host:stop", {}, (ack: AckResponse) => {
-        if (settled) return;
-        settled = true;
-        clearTimeout(timer);
-        resolve({ ok: Boolean(ack?.ok), error: ack?.error });
-      });
-    });
-  }
-
-  joinAsListener(sessionId: string) {
-    return new Promise<{
-      ok: boolean;
-      error?: string;
-      session?: Record<string, unknown>;
-    }>((resolve) => {
-      if (!this.socket?.connected) {
-        resolve({ ok: false, error: "Socket not connected" });
-        return;
-      }
-      this.socket.emit(
-        "listener:join",
-        { sessionId },
-        (ack: AckResponse) => {
-          resolve({
-            ok: Boolean(ack?.ok),
-            error: ack?.error,
-            session: ack?.session as Record<string, unknown> | undefined,
-          });
-        }
-      );
-    });
-  }
-
-  leaveAsListener() {
-    this.socket?.emit("listener:leave");
-  }
-
-  addToRoomQueue(payload: SessionQueueAddPayload) {
-    return new Promise<{
-      ok: boolean;
-      error?: string;
-      queue?: SessionQueueTrack[];
-    }>((resolve) => {
-      if (!this.socket?.connected) {
-        resolve({ ok: false, error: "Socket not connected" });
-        return;
-      }
-
-      let settled = false;
-      const timer = setTimeout(() => {
-        if (settled) return;
-        settled = true;
-        resolve({ ok: false, error: "Request timed out" });
-      }, QUEUE_ADD_TIMEOUT_MS);
-
-      this.socket.emit(
-        "listener:queueAdd",
-        payload,
-        (ack: AckResponse) => {
-          if (settled) return;
-          settled = true;
-          clearTimeout(timer);
-          resolve({
-            ok: Boolean(ack?.ok),
-            error: ack?.error,
-            queue: Array.isArray(ack?.queue) ? ack.queue : undefined,
-          });
-        }
-      );
-    });
-  }
-
-  playRoomQueueItemNow(queueItemId: string) {
-    return new Promise<{
-      ok: boolean;
-      error?: string;
-      queue?: SessionQueueTrack[];
-      item?: SessionQueueTrack | null;
-    }>((resolve) => {
-      if (!this.socket?.connected) {
-        resolve({ ok: false, error: "Socket not connected" });
-        return;
-      }
-
-      let settled = false;
-      const timer = setTimeout(() => {
-        if (settled) return;
-        settled = true;
-        resolve({ ok: false, error: "Request timed out" });
-      }, QUEUE_ADD_TIMEOUT_MS);
-
-      this.socket.emit(
-        "host:queuePlayNow",
-        { queueItemId },
-        (ack: AckResponse) => {
-          if (settled) return;
-          settled = true;
-          clearTimeout(timer);
-          resolve({
-            ok: Boolean(ack?.ok),
-            error: ack?.error,
-            queue: Array.isArray(ack?.queue) ? ack.queue : undefined,
-            item: ack?.item ?? null,
-          });
-        }
-      );
-    });
-  }
+function markAttempt() {
+  triedAt = Date.now();
+  isTrying = true;
 }
 
-export const sessionSocketService = new SessionSocketService();
+function markResult() {
+  isTrying = false;
+}
+
+socket.io.on("reconnect_attempt", markAttempt);
+socket.on("connect", markResult);
+socket.on("connect_error", markResult);
+
+function waitForConnection() {
+  return new Promise<boolean>((resolve) => {
+    const finish = () => {
+      clearTimeout(timer);
+      socket.off("connect", finish);
+      socket.off("connect_error", onError);
+      resolve(socket.connected);
+    };
+    // → the server refused this account; everything else is tried again
+    const onError = () => {
+      if (!socket.active) finish();
+    };
+    const timer = setTimeout(finish, CONNECT_TIMEOUT_MS);
+    socket.on("connect", finish);
+    socket.on("connect_error", onError);
+  });
+}
+
+export const sessionSocketService = {
+  isConnected: () => socket.connected,
+
+  /**
+   * Opens the connection, or tries again right now if it is down. Safe to call
+   * often. The socket's own retries use timers, which stop while the screen is
+   * off, so player and network events call this too (see useRoomConnection).
+   */
+  connect({ fresh = false } = {}) {
+    if (!getAuthToken()) return;
+    if (!fresh) {
+      const wait = isTrying ? ATTEMPT_MS : RETRY_GAP_MS;
+      if (socket.connected || Date.now() - triedAt < wait) return;
+    }
+    markAttempt();
+    socket.disconnect().connect();
+  },
+
+  /** True once connected. Everyone who waits shares the same attempt. */
+  ready(): Promise<boolean> {
+    if (socket.connected) return Promise.resolve(true);
+    if (!getAuthToken()) return Promise.resolve(false);
+    this.connect();
+    waiting ??= waitForConnection().finally(() => {
+      waiting = null;
+    });
+    return waiting;
+  },
+
+  disconnect() {
+    triedAt = 0;
+    markResult();
+    socket.disconnect();
+  },
+
+  /** Tells the server something. Dropped while offline: reconnecting syncs the whole room. */
+  emit(event: string, payload: object = {}) {
+    if (socket.connected) socket.emit(event, payload);
+  },
+
+  /** Asks the server something. Never throws: no answer is an answer with ok: false. */
+  async request(
+    event: string,
+    payload: object = {},
+    timeoutMs = ANSWER_TIMEOUT_MS
+  ): Promise<RoomAnswer> {
+    if (!socket.connected) return OFFLINE;
+    try {
+      return (await socket.timeout(timeoutMs).emitWithAck(event, payload)) ?? OFFLINE;
+    } catch {
+      return OFFLINE;
+    }
+  },
+
+  /** Listens to several events at once; call the result to stop. */
+  listen(handlers: Handlers) {
+    const entries = Object.entries(handlers);
+    for (const [event, handler] of entries) socket.on(event, handler);
+    return () => {
+      for (const [event, handler] of entries) socket.off(event, handler);
+    };
+  },
+};

@@ -34,29 +34,17 @@ import { activeTrackToHistoryPayload } from "src/features/history/types/history.
 import { recordPlayToHistory } from "src/features/history/hooks/useRecordHistory";
 import { setPlaybackRemoteHandlers } from "../playbackRemoteBridge";
 import { setPlayerCleanup } from "../playerCleanup";
+import { isListenerMode } from "src/features/NearbySession/store/nearbySessionStore";
 import {
-  emitHostHeartbeatIfHosting,
-  emitHostPauseIfHosting,
-  emitHostPlayIfHosting,
-  emitHostSeekIfHosting,
-  emitHostTrackChangeIfHosting,
-} from "src/features/NearbySession/utils/sessionHostBridge";
-import {
-  isListenerMode,
-  isHostMode,
-  useNearbySessionStore,
-} from "src/features/NearbySession/store/nearbySessionStore";
-import { leaveListenerSessionIfActive } from "src/features/NearbySession/utils/leaveListenerSession";
+  sendHeartbeat,
+  shareSeek,
+  shareTrack,
+} from "src/features/NearbySession/sync/hostPlayback";
+import { resumeWithHost } from "src/features/NearbySession/sync/listenerPlayback";
+import { addToRoomQueue } from "src/features/NearbySession/sync/roomActions";
+import { takeNextRoomSong } from "src/features/NearbySession/sync/roomQueue";
+import { stopListening } from "src/features/NearbySession/sync/roomSync";
 import { appToast } from "src/components/toast/appToastHelpers";
-import {
-  consumePrivateRoomHostNext,
-  getPrivateRoomHostNextSong,
-} from "src/features/NearbySession/utils/privateRoomHostQueue";
-import {
-  isRoomAdvanceInFlight,
-  setRoomAdvanceInFlight,
-} from "src/features/NearbySession/utils/roomAdvanceLock";
-import { requestRoomPlayNextIfListener } from "src/features/NearbySession/utils/requestRoomPlayNextIfListener";
 import {
   isPositionSyncSuspended,
   resetPositionSyncSuspension,
@@ -78,7 +66,7 @@ import { useUpNextRefill } from "../hooks/useUpNextRefill";
 type PlayerContextValue = {
   playSong: (song: ArtistSong) => Promise<void>;
   /** Play a song now without clearing the local queue (e.g. host room-queue play-now). */
-  playSongNow: (song: ArtistSong) => Promise<void>;
+  playSongNow: (song: ArtistSong, startMs?: number) => Promise<void>;
   playActiveTrack: (track: ActiveTrack) => Promise<void>;
   playSongFromQueue: (
     songs: ArtistSong[],
@@ -206,6 +194,8 @@ function PlayerEventBridge() {
       }
 
       if (event.type === Event.PlaybackQueueEnded) {
+        // → in a room the host decides what comes next
+        if (isListenerMode()) return;
         const activeId = usePlayerStore.getState().activeTrack?.id ?? null;
         if (!activeId) return;
 
@@ -255,12 +245,13 @@ export function PlayerProvider({ children }: { children: ReactNode }) {
   }, []);
 
   const loadAndPlayActiveTrack = useCallback(
-    async (track: ActiveTrack) => {
+    async (track: ActiveTrack, startMs = 0) => {
       if (!assertCanGuestListen()) {
         return;
       }
 
-      leaveListenerSessionIfActive();
+      stopListening();
+      void shareTrack(track, startMs);
 
       const requestGen = ++playRequestGenerationRef.current;
       trackEndedHandledForId = null;
@@ -274,11 +265,14 @@ export function PlayerProvider({ children }: { children: ReactNode }) {
 
         await ensurePlayerSetup();
         await TrackPlayer.reset();
+        // → skipped again while the player was being emptied
+        if (playRequestGenerationRef.current !== requestGen) return;
 
         usePlayerStore.getState().setActiveTrack(track);
 
         await TrackPlayer.add(activeTrackToRntpTrack(track));
         await applyRepeatModeToPlayer();
+        if (startMs > 0) await TrackPlayer.seekTo(startMs / 1000);
         await TrackPlayer.play();
 
         if (historyRecordedForTrackIdRef.current !== track.id) {
@@ -295,27 +289,8 @@ export function PlayerProvider({ children }: { children: ReactNode }) {
               ? Math.round(progress.duration * 1000)
               : track.durationSec * 1000,
         });
-
-        if (
-          !isListenerMode() &&
-          !useNearbySessionStore.getState().isApplyingRemoteSync
-        ) {
-          emitHostTrackChangeIfHosting({
-            trackId: track.id,
-            trackTitle: track.title,
-            trackArtist: track.artist,
-            trackArtwork: track.artworkUrl,
-            trackUri: track.uri,
-            trackDuration:
-              progress.duration > 0
-                ? Math.round(progress.duration * 1000)
-                : track.durationSec * 1000,
-            positionMs: Math.round(progress.position * 1000),
-            playing: true,
-            repeatMode: usePlayerStore.getState().repeatMode,
-          });
-        }
       } catch {
+        void shareTrack(null);
         usePlayerStore.getState().setActiveTrack(null);
         usePlayerStore.getState().resetPlayback();
         usePlayerStore.getState().clearQueue();
@@ -333,7 +308,7 @@ export function PlayerProvider({ children }: { children: ReactNode }) {
   );
 
   const loadAndPlayTrack = useCallback(
-    async (song: ArtistSong) => {
+    async (song: ArtistSong, startMs = 0) => {
       usePlayerStore.getState().setActiveArtistSong(song);
       const resolved = await resolveArtistSongToTrack(song);
       if (!resolved) {
@@ -359,13 +334,13 @@ export function PlayerProvider({ children }: { children: ReactNode }) {
         usePlayerStore.getState().setOriginalQueue(updatedOriginal);
       }
 
-      await loadAndPlayActiveTrack(track);
+      await loadAndPlayActiveTrack(track, startMs);
     },
     [loadAndPlayActiveTrack]
   );
 
   const playSong = useCallback(async (song: ArtistSong) => {
-    if (await requestRoomPlayNextIfListener(song)) {
+    if (await addToRoomQueue(song)) {
       return;
     }
     usePlayerStore.getState().clearQueue();
@@ -373,11 +348,11 @@ export function PlayerProvider({ children }: { children: ReactNode }) {
   }, [loadAndPlayTrack]);
 
   const playSongNow = useCallback(
-    async (song: ArtistSong) => {
-      if (await requestRoomPlayNextIfListener(song)) {
+    async (song: ArtistSong, startMs = 0) => {
+      if (await addToRoomQueue(song)) {
         return;
       }
-      await loadAndPlayTrack(song);
+      await loadAndPlayTrack(song, startMs);
     },
     [loadAndPlayTrack]
   );
@@ -397,7 +372,7 @@ export function PlayerProvider({ children }: { children: ReactNode }) {
       }
 
       const tappedSong = songs[startIndex];
-      if (await requestRoomPlayNextIfListener(tappedSong)) {
+      if (await addToRoomQueue(tappedSong)) {
         return;
       }
 
@@ -430,43 +405,19 @@ export function PlayerProvider({ children }: { children: ReactNode }) {
     [loadAndPlayTrack]
   );
 
-  const playPrivateRoomHostNext = useCallback(async () => {
-    if (isRoomAdvanceInFlight()) return false;
-    if (!getPrivateRoomHostNextSong()) return false;
+  /** Songs that listeners added to the host's room play before the host's own queue. */
+  const playNextRoomSong = useCallback(async () => {
+    const song = takeNextRoomSong();
+    if (!song) return false;
 
-    setRoomAdvanceInFlight(true);
-    try {
-      // Dequeue locally first so re-entrant track-end cannot replay the same head.
-      const roomNext = consumePrivateRoomHostNext();
-      if (!roomNext) return false;
-
-      const state = usePlayerStore.getState();
-      const nextIdx = state.queueIndex + 1;
-      if (
-        hasQueue(state) &&
-        nextIdx < state.queue.length &&
-        state.queue[nextIdx]?.id === roomNext.id
-      ) {
-        await playQueueAtIndex(nextIdx);
-        return true;
-      }
-
-      usePlayerStore.getState().forcePlaySongNext(roomNext);
-      const updated = usePlayerStore.getState();
-      const insertedAt = updated.queueIndex + 1;
-      if (
-        insertedAt < updated.queue.length &&
-        updated.queue[insertedAt]?.id === roomNext.id
-      ) {
-        await playQueueAtIndex(insertedAt);
-        return true;
-      }
-
-      await loadAndPlayTrack(roomNext);
-      return true;
-    } finally {
-      setRoomAdvanceInFlight(false);
+    usePlayerStore.getState().forcePlaySongNext(song);
+    const { queue, queueIndex } = usePlayerStore.getState();
+    if (queue[queueIndex + 1]?.id === song.id) {
+      await playQueueAtIndex(queueIndex + 1);
+    } else {
+      await loadAndPlayTrack(song);
     }
+    return true;
   }, [loadAndPlayTrack, playQueueAtIndex]);
 
   const seekToMillis = useCallback(async (millis: number) => {
@@ -490,7 +441,7 @@ export function PlayerProvider({ children }: { children: ReactNode }) {
     try {
       await TrackPlayer.seekTo(clamped / 1000);
       usePlayerStore.getState().setPlayback({ positionMillis: clamped });
-      emitHostSeekIfHosting(clamped, usePlayerStore.getState().repeatMode);
+      void shareSeek(clamped);
     } catch {
       /* ignore */
     } finally {
@@ -501,7 +452,7 @@ export function PlayerProvider({ children }: { children: ReactNode }) {
   const skipToNext = useCallback(async () => {
     if (isListenerMode()) return;
 
-    if (await playPrivateRoomHostNext()) {
+    if (await playNextRoomSong()) {
       return;
     }
 
@@ -520,7 +471,7 @@ export function PlayerProvider({ children }: { children: ReactNode }) {
       markPlaySkipped();
       await playQueueAtIndex(0);
     }
-  }, [playPrivateRoomHostNext, playQueueAtIndex]);
+  }, [playNextRoomSong, playQueueAtIndex]);
 
   const skipToPrevious = useCallback(async () => {
     if (isListenerMode()) return;
@@ -563,17 +514,13 @@ export function PlayerProvider({ children }: { children: ReactNode }) {
           positionMillis: 0,
           isPlaying: true,
         });
-        if (isHostMode()) {
-          emitHostSeekIfHosting(0, repeatMode);
-          emitHostPlayIfHosting(0, repeatMode);
-        }
       } catch {
         /* ignore */
       }
       return;
     }
 
-    if (await playPrivateRoomHostNext()) {
+    if (await playNextRoomSong()) {
       return;
     }
 
@@ -594,7 +541,7 @@ export function PlayerProvider({ children }: { children: ReactNode }) {
     // Do not clear trackEndedHandledForId here — PlayerEventBridge clears it
     // when the next track reaches Ready/Playing. Clearing immediately allowed
     // nested QueueEnded events during loadAndPlayTrack to re-enter in a loop.
-  }, [playPrivateRoomHostNext, playQueueAtIndex]);
+  }, [playNextRoomSong, playQueueAtIndex]);
 
   useEffect(() => {
     onTrackEndedCallback = () => {
@@ -617,20 +564,15 @@ export function PlayerProvider({ children }: { children: ReactNode }) {
 
     try {
       const state = await TrackPlayer.getPlaybackState();
-      const progress = await TrackPlayer.getProgress();
-      const positionMs = Math.round(progress.position * 1000);
-      const repeatMode = usePlayerStore.getState().repeatMode;
       if (state.state === State.Playing) {
         // Listening time pauses via the native Paused state event.
         await TrackPlayer.pause();
         void endPresenceIfBackgroundAndNotPlaying();
-        emitHostPauseIfHosting(positionMs, repeatMode);
       } else {
         if (!assertCanGuestListen()) {
           return;
         }
         await TrackPlayer.play();
-        emitHostPlayIfHosting(positionMs, repeatMode);
       }
     } catch {
       /* ignore */
@@ -670,19 +612,7 @@ export function PlayerProvider({ children }: { children: ReactNode }) {
     const current = usePlayerStore.getState().repeatMode;
     usePlayerStore.getState().setRepeatMode(getNextRepeatMode(current));
     void applyRepeatModeToPlayer();
-
-    if (isHostMode()) {
-      void (async () => {
-        const progress = await TrackPlayer.getProgress();
-        const state = usePlayerStore.getState();
-        emitHostHeartbeatIfHosting({
-          positionMs: Math.round(progress.position * 1000),
-          playing: state.isPlaying,
-          trackId: state.activeTrack?.id,
-          repeatMode: state.repeatMode,
-        });
-      })();
-    }
+    void sendHeartbeat({ now: true });
   }, [applyRepeatModeToPlayer]);
 
   const stopPlaybackAndClear = useCallback(async () => {
@@ -693,34 +623,8 @@ export function PlayerProvider({ children }: { children: ReactNode }) {
     usePlayerStore.getState().resetPlayback();
     usePlayerStore.getState().setPlaybackLoading(false);
     usePlayerStore.getState().clearQueue();
-
-    // Private host dismissed the song — keep room open, clear session track for lobby UI + listeners
-    if (isHostMode() && useNearbySessionStore.getState().roomCode) {
-      const active = useNearbySessionStore.getState().activeSession;
-      if (active) {
-        useNearbySessionStore.getState().setActiveSession({
-          ...active,
-          trackId: "",
-          trackTitle: "",
-          trackArtist: "",
-          trackArtwork: "",
-          trackUri: "",
-          trackDuration: 0,
-          playing: false,
-          positionMs: 0,
-        });
-      }
-      emitHostTrackChangeIfHosting({
-        trackId: "",
-        trackTitle: "",
-        trackArtist: "",
-        trackArtwork: "",
-        trackUri: "",
-        trackDuration: 0,
-        positionMs: 0,
-        playing: false,
-      });
-    }
+    // → a host who closes the player keeps the room; listeners wait for the next song
+    void shareTrack(null);
   }, [resetNativePlayer]);
 
   useEffect(() => {
@@ -731,8 +635,9 @@ export function PlayerProvider({ children }: { children: ReactNode }) {
   useEffect(() => {
     setPlaybackRemoteHandlers({
       play: () => {
-        if (isListenerMode()) return;
-        void TrackPlayer.play();
+        // → a listener only rejoins the sound, e.g. after a phone call
+        if (isListenerMode()) resumeWithHost();
+        else void TrackPlayer.play();
       },
       pause: () => {
         if (isListenerMode()) return;
