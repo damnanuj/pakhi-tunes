@@ -84,20 +84,31 @@ async function resync() {
 }
 
 /** Leaves the room on this phone only: no more messages, nothing shown. */
-export function forgetRoom() {
+export function forgetRoom({ canRejoin = false } = {}) {
   const { activeSession, resetSession } = useNearbySessionStore.getState();
-  if (activeSession) usePastRoomStore.getState().forget(activeSession.id);
+  if (activeSession) {
+    const { forget, startRejoinTime } = usePastRoomStore.getState();
+    if (canRejoin) startRejoinTime(activeSession.id);
+    else forget(activeSession.id);
+  }
   stopFollowing();
   resetPositionSyncSuspension();
   forgetRoomQueue();
   resetSession();
 }
 
-/** The listener goes. Returns false if they weren't listening. */
-export function stopListening() {
-  if (useNearbySessionStore.getState().role !== "listener") return false;
+/**
+ * The listener goes. If they chose to (or tapped by mistake), they can rejoin a
+ * private room for a while. Returns false if they weren't listening.
+ */
+export function stopListening({ canRejoin = true } = {}) {
+  const state = useNearbySessionStore.getState();
+  if (state.role !== "listener") return false;
   sessionSocketService.emit("listener:leave");
-  forgetRoom();
+  forgetRoom({ canRejoin });
+  if (canRejoin && selectRoomCode(state)) {
+    appToast.info("You left the room. You can rejoin for 3 minutes");
+  }
   return true;
 }
 
@@ -124,14 +135,14 @@ export async function closeRoom(reason: CloseReason = "ended") {
   // → nearby hosting starts and stops by itself, so its host is not told
   const isSilent = role === "host" && !selectRoomCode(state);
   if (role === "host") forgetRoom();
-  else await leaveSession();
+  else await leaveSession({ canRejoin: false });
   const message = CLOSE_MESSAGES[role][reason];
   if (message && !isSilent) appToast.info(message);
 }
 
 /** Leaves as a listener and stops the room's music. */
-export async function leaveSession() {
-  if (!stopListening()) return;
+export async function leaveSession({ canRejoin = true } = {}) {
+  if (!stopListening({ canRejoin })) return;
   // → at once, so the room's song never counts as this person's own music
   usePlayerStore.getState().setActiveTrack(null);
   await stopPlayer();
