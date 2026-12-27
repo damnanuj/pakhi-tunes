@@ -6,7 +6,7 @@ import { moderateScale, scale, verticalScale } from "src/utils/functions/dimensi
 import { useCountdown } from "../hooks/useCountdown";
 import { usePastRoom } from "../hooks/usePastRoom";
 import { useRejoinRoom } from "../hooks/useRejoinRoom";
-import { dismissPastRoom } from "../sync/pastRoom";
+import { dismissPastRoom, type OpenPastRoom } from "../sync/pastRoom";
 import RoomBox from "./RoomBox";
 import RoomButton from "./RoomButton";
 
@@ -15,19 +15,21 @@ type RejoinRoomCardProps = {
   onRejoined?: () => void;
 };
 
-function describe(isHost: boolean, hostName: string, timeLeft: string | null) {
-  if (isHost) return timeLeft ? `Your room closes in ${timeLeft}` : "Your room is still open";
+function describe({ role, hostName, rejoinUntil }: OpenPastRoom, timeLeft: string | null) {
+  if (role === "host") return timeLeft ? `Your room closes in ${timeLeft}` : "Your room is still open";
+  if (rejoinUntil) return `You left · ${timeLeft} to rejoin`;
   return timeLeft
     ? `${hostName} is away · closes in ${timeLeft}`
     : `${hostName}'s room is still open`;
 }
 
-/** After the app was closed in a private room: the way back in, for as long as the room is open. */
+/** The way back into a private room, after the app was closed or a listener left. */
 export default function RejoinRoomCard({ bottomGap = 0, onRejoined }: RejoinRoomCardProps) {
   const room = usePastRoom();
   const timeLeft = useCountdown(room?.closesAt ?? null);
   const rejoin = useRejoinRoom();
-  if (!room) return null;
+  // → time is up; the next check forgets the room
+  if (!room || timeLeft === "0:00") return null;
 
   const isHost = room.role === "host";
   const handleRejoin = async () => {
@@ -53,7 +55,7 @@ export default function RejoinRoomCard({ bottomGap = 0, onRejoined }: RejoinRoom
             color={themeColors.dark.textMuted}
             numberOfLines={1}
           >
-            {describe(isHost, room.hostName, timeLeft)}
+            {describe(room, timeLeft)}
           </MyText>
         </YStack>
       </XStack>

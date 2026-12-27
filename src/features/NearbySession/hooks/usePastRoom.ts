@@ -13,15 +13,15 @@ function nextCheckMs(room: OpenPastRoom | null | undefined) {
   return Math.min(CHECK_MS, Math.max(MIN_CHECK_MS, room.closesAt - Date.now() + 1_000));
 }
 
-/** The room this person was in before the app closed, as long as it is open and they are not in another. */
+/** The room this person was in before, as long as they can go back and are not in another. */
 export function usePastRoom(): OpenPastRoom | null {
   const { isAuthenticated } = useAuth();
-  const sessionId = usePastRoomStore((s) => s.room?.sessionId);
+  const past = usePastRoomStore((s) => s.room);
   const isInRoom = useNearbySessionStore((s) => s.role === "listener" || selectRoomCode(s) !== null);
-  const isWanted = isAuthenticated && !isInRoom && Boolean(sessionId);
+  const isWanted = isAuthenticated && !isInRoom && past !== null;
 
   const { data } = useQuery({
-    queryKey: ["pastRoom", sessionId],
+    queryKey: ["pastRoom", past?.sessionId, past?.rejoinUntil],
     queryFn: findPastRoom,
     enabled: isWanted,
     gcTime: 0,

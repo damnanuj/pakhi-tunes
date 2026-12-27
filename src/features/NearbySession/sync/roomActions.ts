@@ -210,7 +210,7 @@ export async function takeRoomQueueItem(queueItemId: string) {
 export function dropRoom() {
   // → sent before the connection closes; if it gets lost, the server ends the room later
   if (useNearbySessionStore.getState().role === "host") sessionSocketService.emit("host:stop");
-  stopListening();
+  stopListening({ canRejoin: false });
   forgetRoom();
   usePastRoomStore.setState({ room: null });
   useNearbySessionStore.getState().setNearbySessions([]);
