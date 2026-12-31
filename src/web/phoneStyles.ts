@@ -65,4 +65,15 @@ patch(require("react/jsx-runtime"), "jsx");
 patch(require("react/jsx-runtime"), "jsxs");
 patch(require("react/jsx-dev-runtime"), "jsxDEV");
 
+// → browsers centre the text inside buttons, and select text on a long press; phones don't
+if (typeof document !== "undefined") {
+  const style = document.createElement("style");
+  style.textContent = `
+    button { text-align: start; }
+    body { -webkit-user-select: none; user-select: none; }
+    input, textarea { -webkit-user-select: text; user-select: text; }
+  `;
+  document.head.append(style);
+}
+
 export {};
