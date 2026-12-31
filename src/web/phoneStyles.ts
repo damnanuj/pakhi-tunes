@@ -27,8 +27,15 @@ function transformToCss(list: Style[]) {
     .join(" ");
 }
 
+/** The mini player's artwork: as wide as its row is high, which browsers count as no width. */
+const MINI_ARTWORK_WIDTH = 58;
+
+const isMiniArtwork = (style: Style) =>
+  style.alignSelf === "stretch" && style.aspectRatio === 1 && style.width == null;
+
 function toBrowserStyle(style: Style) {
   const hasSides = Object.keys(SIDES).some((key) => key in style);
+  if (isMiniArtwork(style)) return { ...style, width: MINI_ARTWORK_WIDTH };
   if (!hasSides && !Array.isArray(style.transform)) return style;
 
   const result: Style = { ...style };
