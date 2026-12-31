@@ -73,6 +73,8 @@ const listeners = new Map<Event, Set<Listener>>();
 let audio: HTMLAudioElement | null = null;
 let track: Track | null = null;
 let state: State = State.None;
+/** True from play until pause, also while a song is still loading or failed. */
+let playWanted = false;
 let progressTimer: ReturnType<typeof setInterval> | null = null;
 
 function emit(event: Event, payload: Payload = {}) {
@@ -226,6 +228,7 @@ export async function add(next: Track | Track[]) {
 
 export async function reset() {
   track = null;
+  playWanted = false;
   if (audio) {
     audio.pause();
     audio.loop = false;
@@ -238,26 +241,45 @@ export async function reset() {
 
 export async function play() {
   if (!track) return;
+  playWanted = true;
+  const element = getAudio();
+  // → a song that failed is loaded again, from where it was
+  if (element.error) {
+    const position = element.currentTime;
+    element.src = track.url;
+    element.currentTime = position;
+  }
   try {
-    await getAudio().play();
+    await element.play();
   } catch (error) {
     const name = error instanceof DOMException ? error.name : "";
-    // → another song or a pause came first
-    if (name === "AbortError") return;
+    // → another song or a pause came first, or the song can't be loaded (see PlaybackError)
+    if (name === "AbortError" || name === "NotSupportedError") return;
     // → the browser wants a tap first: stay paused, the play button still works
-    if (name === "NotAllowedError") return setState(State.Paused);
+    if (name === "NotAllowedError") {
+      playWanted = false;
+      return setState(State.Paused);
+    }
     throw error;
   }
 }
 
 export async function pause() {
+  playWanted = false;
   audio?.pause();
 }
 
 export async function stop() {
+  playWanted = false;
   audio?.pause();
   setState(State.Stopped);
 }
+
+/** Web only: whether the listener wants sound now. */
+export const isPlayWanted = () => playWanted;
+
+/** Web only: link of the loaded song. */
+export const loadedUrl = () => track?.url ?? null;
 
 export async function seekTo(position: number) {
   if (!audio || !track) return;
