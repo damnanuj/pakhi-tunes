@@ -1,10 +1,6 @@
 const path = require('path')
-const config = require('./metro.config')
 
-/**
- * metro.config.js plus replacements for the web. They apply to the web only;
- * Android and iOS resolve exactly as before.
- */
+/** Files used in place of others on the web. Android and iOS never see them. */
 const WEB_REPLACEMENTS = {
   // → phone-only libraries
   'react-native-track-player': path.resolve(__dirname, 'src/web/trackPlayer.ts'),
@@ -16,18 +12,21 @@ const WEB_REPLACEMENTS = {
 // → zustand's browser files use import.meta, which Expo can't bundle; these are the same code without it
 const ZUSTAND = /^zustand(\/.+)?$/
 
-const { resolveRequest } = config.resolver
+/** Adds the web replacements to the Metro config; used by metro.config.js. */
+module.exports = function withWeb(config) {
+  const { resolveRequest } = config.resolver
 
-config.resolver.resolveRequest = (context, moduleName, platform) => {
-  if (platform === 'web') {
-    if (Object.hasOwn(WEB_REPLACEMENTS, moduleName)) {
-      return { type: 'sourceFile', filePath: WEB_REPLACEMENTS[moduleName] }
+  config.resolver.resolveRequest = (context, moduleName, platform) => {
+    if (platform === 'web') {
+      if (Object.hasOwn(WEB_REPLACEMENTS, moduleName)) {
+        return { type: 'sourceFile', filePath: WEB_REPLACEMENTS[moduleName] }
+      }
+      if (ZUSTAND.test(moduleName)) {
+        return { type: 'sourceFile', filePath: require.resolve(moduleName) }
+      }
     }
-    if (ZUSTAND.test(moduleName)) {
-      return { type: 'sourceFile', filePath: require.resolve(moduleName) }
-    }
+    return (resolveRequest ?? context.resolveRequest)(context, moduleName, platform)
   }
-  return (resolveRequest ?? context.resolveRequest)(context, moduleName, platform)
-}
 
-module.exports = config
+  return config
+}
