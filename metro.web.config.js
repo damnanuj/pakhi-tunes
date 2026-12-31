@@ -5,6 +5,8 @@ const WEB_REPLACEMENTS = {
   // → phone-only libraries
   'react-native-track-player': path.resolve(__dirname, 'src/web/trackPlayer.ts'),
   'lottie-react-native': path.resolve(__dirname, 'src/web/noLottie.ts'),
+  // → waits for every font before showing anything
+  '@expo-google-fonts/m-plus-rounded-1c': path.resolve(__dirname, 'src/web/fonts.ts'),
   // → how the router asks for app/_layout.tsx
   './_layout.tsx': path.resolve(__dirname, 'src/web/WebRootLayout.tsx'),
 }
