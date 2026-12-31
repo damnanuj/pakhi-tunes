@@ -4,6 +4,7 @@ import "./src/web/tamaguiSettings";
 import "./src/web/interactions";
 import "./src/web/failedSong";
 import "./src/web/restorePlayer";
+import "./src/web/backButton";
 import TrackPlayer from "react-native-track-player";
 import { PlaybackService } from "./service";
 
