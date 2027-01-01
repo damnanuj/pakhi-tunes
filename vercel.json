@@ -1,0 +1,14 @@
+{
+  "$schema": "https://openapi.vercel.sh/vercel.json",
+  "framework": null,
+  "buildCommand": "node scripts/build-web.js",
+  "outputDirectory": "dist/web",
+  "cleanUrls": true,
+  "rewrites": [{ "source": "/((?!_expo/|assets/).*)", "destination": "/" }],
+  "headers": [
+    {
+      "source": "/(_expo/static|assets)/(.*)",
+      "headers": [{ "key": "Cache-Control", "value": "public, max-age=31536000, immutable" }]
+    }
+  ]
+}
