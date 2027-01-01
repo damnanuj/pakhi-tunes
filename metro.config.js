@@ -5,6 +5,7 @@
 const path = require('path')
 const { getDefaultConfig } = require('expo/metro-config')
 const { withTamagui } = require('@tamagui/metro-plugin')
+const withWeb = require('./metro.web.config')
 
 const config = getDefaultConfig(__dirname, {
   // [Web-only]: Enables CSS support in Metro.
@@ -19,8 +20,11 @@ config.resolver.extraNodeModules = {
   providers: path.resolve(__dirname, 'providers'),
 }
 
-module.exports = withTamagui(config, {
+const appConfig = withTamagui(config, {
   components: ['tamagui'],
   config: './tamagui.config.ts',
   outputCSS: './tamagui-web.css',
 })
+
+// Web only: Android and iOS resolve exactly as before.
+module.exports = withWeb(appConfig)
