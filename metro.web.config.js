@@ -19,6 +19,8 @@ const ZUSTAND = /^zustand(\/.+)?$/
 /** Adds the web replacements to the Metro config; used by metro.config.js. */
 module.exports = function withWeb(config) {
   const { resolveRequest } = config.resolver
+  // → the web fonts in src/web/fonts
+  config.resolver.assetExts.push('woff2')
 
   config.resolver.resolveRequest = (context, moduleName, platform) => {
     if (platform === 'web') {
