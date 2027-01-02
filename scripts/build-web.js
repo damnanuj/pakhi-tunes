@@ -1,6 +1,7 @@
 /** Builds the web version into dist/web: node scripts/build-web.js (Vercel runs it too). */
 const { spawnSync } = require('child_process')
 const fs = require('fs')
+const os = require('os')
 const path = require('path')
 const { build } = require('../eas.json')
 
@@ -9,8 +10,14 @@ const OUTPUT = path.join(ROOT, 'dist/web')
 
 const { status } = spawnSync(
   process.execPath,
-  // → the web bundle needs more memory than Node allows by default
-  ['--max-old-space-size=4096', require.resolve('expo/bin/cli'), 'export', '-p', 'web', '--output-dir', OUTPUT],
+  [
+    // → the web bundle needs more memory than Node allows by default
+    '--max-old-space-size=4096',
+    require.resolve('expo/bin/cli'),
+    ...['export', '-p', 'web', '--output-dir', OUTPUT],
+    // → with one worker (small build machines), Tamagui's compiler shares the process with Expo and breaks it
+    ...['--max-workers', String(Math.max(2, os.availableParallelism() - 1))],
+  ],
   // → same servers and keys as the production app
   { cwd: ROOT, stdio: 'inherit', env: { ...build.production.env, ...process.env } }
 )
